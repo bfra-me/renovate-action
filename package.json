@@ -58,7 +58,7 @@
     "esbuild-plugin-license": "1.2.3",
     "eslint": "10.15.0",
     "eslint-config-prettier": "10.1.9",
-    "eslint-plugin-node-dependencies": "2.3.0",
+    "eslint-plugin-node-dependencies": "2.4.0",
     "eslint-plugin-prettier": "5.5.7",
     "jiti": "2.7.0",
     "js-yaml": "4.3.2",
