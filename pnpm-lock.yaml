@@ -50,8 +50,8 @@ importers:
         specifier: 10.1.9
         version: 10.1.9(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0))
       eslint-plugin-node-dependencies:
-        specifier: 2.3.0
-        version: 2.3.0(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0))
+        specifier: 2.4.0
+        version: 2.4.0(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0))
       eslint-plugin-prettier:
         specifier: 5.5.7
         version: 5.5.7(eslint-config-prettier@10.1.9(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0)))(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0))(prettier@3.10.1)
@@ -2602,8 +2602,8 @@ packages:
       typescript:
         optional: true
 
-  eslint-plugin-node-dependencies@2.3.0:
-    resolution: {integrity: sha512-BWwUPiDmzQN23ShrAzQcYNWB8/KLiLJ7RS2GJApCqFEPjqWGmAnZw5/hn9dm2tGLTynQRIYqKPT3sV2fjaIJtg==}
+  eslint-plugin-node-dependencies@2.4.0:
+    resolution: {integrity: sha512-EdDfzkm04UHWERCfIkszzxH1KTF5+0mUtSjQ0nVdh5Vd6SFDb2uidpZ2dJbLmTWsY9KneBHxUu2fwAPFinSHNg==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
     peerDependencies:
       eslint: '>=9.38.0'
@@ -7380,7 +7380,7 @@ snapshots:
     optionalDependencies:
       typescript: 6.0.3
 
-  eslint-plugin-node-dependencies@2.3.0(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0)):
+  eslint-plugin-node-dependencies@2.4.0(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0)):
     dependencies:
       eslint: 10.15.0(jiti@2.7.0)(supports-color@7.2.0)
       eslint-json-compat-utils: 0.2.3(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0))(jsonc-eslint-parser@3.3.0)
