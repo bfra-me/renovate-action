@@ -62,7 +62,7 @@
     "eslint-plugin-prettier": "5.5.7",
     "jiti": "2.7.0",
     "js-yaml": "4.3.2",
-    "lint-staged": "17.6.3",
+    "lint-staged": "17.7.0",
     "prettier": "3.10.2",
     "semantic-release": "25.0.9",
     "semantic-release-export-data": "1.2.0",
