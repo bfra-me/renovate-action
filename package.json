@@ -1,6 +1,6 @@
 {
   "name": "@bfra.me/renovate-action",
-  "version": "10.120.11",
+  "version": "10.120.12",
   "private": true,
   "description": "GitHub Action for Self-Hosted Renovate",
   "keywords": [
