@@ -459,6 +459,12 @@ jobs:
               || ''
             }}
         with:
+          # Fix runs open a pull request. In the default mode their edits are thrown away with the runner.
+          output-mode: >-
+            ${{
+              (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && !inputs.prompt && 'branch-pr'
+              || 'auto'
+            }}
           isolate-agent: true
           trace-endpoint: https://traces.fro.bot/fro-bot/v1/traces
           trace-headers: 'Authorization: Bearer ${{ secrets.FRO_BOT_TRACE_TOKEN }}'
