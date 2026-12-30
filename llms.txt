@@ -6,7 +6,7 @@ This action orchestrates dependency updates through the official Renovate GitHub
 
 Key points:
 
-- Renovate 44.30.0 runtime
+- Renovate runtime, pinned by `RENOVATE_VERSION` in `action.yaml`
 - Docker-backed execution in v9 (deprecated for removal in v10)
 - GitHub App authentication
 - Global configuration merging support
