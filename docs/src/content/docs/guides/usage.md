@@ -27,7 +27,7 @@ jobs:
 
 The GitHub App ID and private key are required inputs. The action creates an installation token for the repository owner and passes it to Renovate. Install the App with access to the repositories that Renovate should manage.
 
-The action currently configures Renovate `44.30.0`. The action definition is the authority for that version and for the complete input and output contract.
+The Renovate version is set by `RENOVATE_VERSION` in `action.yaml`. The action definition is the authority for that version and for the complete input and output contract.
 
 ## Supported optional inputs
 
