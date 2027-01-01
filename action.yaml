@@ -136,7 +136,7 @@ runs:
           local json_string="$1"
           local context="${2:-config}"
 
-          if [ -z "$json_string" ] || [ "$json_string" = "{}" ]; then
+          if [ "$json_string" = "{}" ]; then
             return 0
           fi
 
@@ -145,8 +145,11 @@ runs:
             return 1
           fi
 
-          if ! echo "$json_string" | jq -e 'type == "object"' > /dev/null 2>&1; then
-            echo "Error: $context must be a JSON object" >&2
+          if ! jq -se '
+            length == 1 and (.[0] | type == "object" and
+              (.onboardingConfig == null or (.onboardingConfig | type == "object")))
+          ' <<< "$json_string" > /dev/null 2>&1; then
+            echo "Error: $context must be a single JSON object with an optional onboardingConfig object" >&2
             return 1
           fi
 
@@ -180,6 +183,14 @@ runs:
             return 0
           fi
 
+          # globalExtends loads more global config inside Renovate, after this filtering has run.
+          if jq -e '
+            def with_force: objects | ., (.force | with_force);
+            any((., (.repositories | arrays | .[])) | with_force; has("globalExtends"))
+          ' <<< "$user_config" > /dev/null; then
+            echo "Warning: globalExtends in user global-config is ignored" >&2
+          fi
+
           local base_allowed_commands
           base_allowed_commands=$(echo "$base_config" | jq -c '.allowedCommands // []')
 
@@ -198,8 +209,18 @@ runs:
             merged_onboarding_config="$base_onboarding_config"
           fi
 
+          # Renovate can apply force and per-repository settings after the action's environment variables.
           local user_config_without_onboarding
-          user_config_without_onboarding=$(echo "$user_config" | jq -c 'del(.onboardingConfig, .platform, .gitAuthor, .gitIgnoredAuthors, .cacheDir, .repositoryCache)')
+          user_config_without_onboarding=$(echo "$user_config" | jq -c '
+            def without_invocation_settings:
+              del(.dryRun, .autodiscover, .autodiscoverFilter, .repositories, .baseBranch, .baseBranches, .baseBranchPatterns, .useBaseBranchConfig);
+            def without_protected_fields:
+              del(.globalExtends, .allowedCommands, .allowedPostUpgradeCommands, .platform, .gitAuthor, .gitIgnoredAuthors, .cacheDir, .repositoryCache)
+              | if (.force | type) == "object" then .force |= (without_invocation_settings | without_protected_fields) else . end;
+            del(.onboardingConfig) | without_protected_fields
+            | if (.repositories | type) == "array"
+              then .repositories |= map(if type == "object" then without_invocation_settings | without_protected_fields else . end)
+              else . end')
 
           local merged_config
           merged_config=$(echo "$base_config" | jq -c \
@@ -217,7 +238,7 @@ runs:
         }
 
         base_global_config="$zzglobal_config"
-        user_global_config="${{ env.global_config }}"
+        user_global_config="$global_config"
 
         if [ -n "$user_global_config" ] && [ "$user_global_config" != "{}" ]; then
           merged_global_config=$(merge_global_config "$base_global_config" "$user_global_config")
