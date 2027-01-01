@@ -329,6 +329,27 @@ test('global-config repository entries cannot override protected or invocation s
   })
 })
 
+test('global-config ignores globalExtends with a warning but keeps ordinary presets', () => {
+  const base = asRecord(JSON.parse(extractBaseConfig()))
+  const globalExtends = ['local>owner/admin-preset']
+  const presets = {extends: ['local>owner/preset']}
+  const repository = {repository: 'owner/object', ...presets, labels: ['keep']}
+  const cases = [
+    [{...presets, globalExtends}, presets],
+    [{force: {globalExtends, force: {globalExtends, ...presets}}}, {force: {force: presets}}],
+    [{repositories: [{...repository, globalExtends, force: {globalExtends}}]}, {repositories: [{...repository, force: {}}]}],
+  ]
+
+  for (const [input, expected] of cases) {
+    const {config, stderr} = runConfigure(JSON.stringify(input))
+    expect(config).toEqual({...base, ...expected})
+    expect(stderr.match(/globalExtends/g)).toHaveLength(1)
+    expect(stderr).not.toContain('admin-preset')
+  }
+
+  expect(runConfigure(JSON.stringify(presets)).stderr).not.toContain('globalExtends')
+})
+
 test('empty global-config keeps the base config', () => {
   const base = asRecord(JSON.parse(extractBaseConfig()))
 

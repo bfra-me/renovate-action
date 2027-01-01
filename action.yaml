@@ -183,6 +183,14 @@ runs:
             return 0
           fi
 
+          # globalExtends loads more global config inside Renovate, after this filtering has run.
+          if jq -e '
+            def with_force: objects | ., (.force | with_force);
+            any((., (.repositories | arrays | .[])) | with_force; has("globalExtends"))
+          ' <<< "$user_config" > /dev/null; then
+            echo "Warning: globalExtends in user global-config is ignored" >&2
+          fi
+
           local base_allowed_commands
           base_allowed_commands=$(echo "$base_config" | jq -c '.allowedCommands // []')
 
@@ -207,7 +215,7 @@ runs:
             def without_invocation_settings:
               del(.dryRun, .autodiscover, .autodiscoverFilter, .repositories, .baseBranch, .baseBranches, .baseBranchPatterns, .useBaseBranchConfig);
             def without_protected_fields:
-              del(.allowedCommands, .allowedPostUpgradeCommands, .platform, .gitAuthor, .gitIgnoredAuthors, .cacheDir, .repositoryCache)
+              del(.globalExtends, .allowedCommands, .allowedPostUpgradeCommands, .platform, .gitAuthor, .gitIgnoredAuthors, .cacheDir, .repositoryCache)
               | if (.force | type) == "object" then .force |= (without_invocation_settings | without_protected_fields) else . end;
             del(.onboardingConfig) | without_protected_fields
             | if (.repositories | type) == "array"
