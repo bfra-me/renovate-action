@@ -70,6 +70,8 @@ The following boundaries are enforced by the action and cannot be changed throug
 - `cacheDir`
 - `repositoryCache`
 
+The action also removes these fields from `force` and individual `repositories` entries. In those objects, it ignores overrides for dry runs, repository selection and base branches. Use the action inputs to control those settings.
+
 Invalid JSON or a non-object value causes the action to use the base configuration instead of the supplied value. See the merge and validation logic in [`action.yaml`](https://github.com/bfra-me/renovate-action/blob/main/action.yaml) for the authoritative behavior.
 
 ## Docker execution in v9
