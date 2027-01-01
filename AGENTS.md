@@ -89,7 +89,7 @@ pnpm lint               # eslint
 ## NOTES
 
 - `src/` TypeScript is scaffold code (wait utility from GitHub Action template). The actual action logic is entirely in `action.yaml` shell steps and `docker/entrypoint.sh`.
-- Docker execution is **deprecated in v9**, planned for removal in v10. The `execution-mode` input is scaffolding for this deprecation.
+- Renovate runs in Docker. `container` is the only supported `execution-mode`; other values warn and fall back to it.
 - The `release` job uses a dedicated `release` branch — it merges `main` into `release`, runs semantic-release there, then pushes the major version branch.
 - Cache system: Uses GitHub Actions cache with key `renovate-cache-v{MAJOR}`. Cache is deleted and re-saved on push events.
 - The action wraps `renovatebot/github-action` — it doesn't run Renovate directly.
