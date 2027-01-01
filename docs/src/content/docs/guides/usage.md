@@ -69,6 +69,11 @@ The following boundaries are enforced by the action and cannot be changed throug
 - `gitIgnoredAuthors`
 - `cacheDir`
 - `repositoryCache`
+- `globalExtends` (ignored with a warning, because its presets load after the action filters the configuration)
+
+The action also removes these fields from `force` and individual `repositories` entries. In those objects, it ignores overrides for dry runs, repository selection and base branches. Use the action inputs to control those settings.
+
+Only trusted workflow authors should supply `global-config`. The action filters only the fields you supply directly; presets named in `extends` resolve later, inside Renovate, and are not filtered. A top-level `repositories` list is kept: explicit action filters still apply to autodiscovery, but Renovate may use the configured list when discovery finds no matches.
 
 Invalid JSON or a non-object value causes the action to use the base configuration instead of the supplied value. See the merge and validation logic in [`action.yaml`](https://github.com/bfra-me/renovate-action/blob/main/action.yaml) for the authoritative behavior.
 

@@ -1,5 +1,6 @@
 import * as cp from 'child_process'
 import * as fs from 'fs'
+import * as os from 'os'
 import * as path from 'path'
 import {load} from 'js-yaml'
 import {expect, test} from 'vitest'
@@ -16,16 +17,6 @@ const workflowPath = path.join(__dirname, '..', '..', '.github', 'workflows', 'm
 const workflowYaml = fs.readFileSync(workflowPath, 'utf8')
 const filtersPath = path.join(__dirname, '..', '..', '.github', 'filters.yaml')
 const filtersYaml = fs.readFileSync(filtersPath, 'utf8')
-
-function extractConfigureScript(): string {
-  const match = /validate_json\(\) \{[\s\S]*?^        base_global_config=/m.exec(actionYaml)
-
-  if (!match) {
-    throw new Error('Could not extract configure script helpers')
-  }
-
-  return match[0].replace(/^        /gm, '').replace(/\nbase_global_config=$/, '')
-}
 
 function extractBaseConfig(): string {
   const match = /        zzglobal_config: \|-\n([\s\S]*?)^      run: \|/m.exec(actionYaml)
@@ -204,35 +195,179 @@ function compareSemver(left: string, right: string): number {
 
   return 0
 }
-test('global config merge removes user-provided protected fields', () => {
-  const script = `${extractConfigureScript()}
-merge_global_config "$BASE_CONFIG" "$USER_CONFIG"
-`
-  const output = cp.execFileSync('bash', ['--noprofile', '--norc', '-Eeuo', 'pipefail', '-c', script], {
-    env: {
-      ...process.env,
-      BASE_CONFIG: extractBaseConfig(),
-      USER_CONFIG: JSON.stringify({
-        allowedCommands: ['^unsafe$'],
-        cacheDir: '/tmp/unsafe-cache',
-        gitAuthor: 'attacker <attacker@example.com>',
-        gitIgnoredAuthors: ['trusted@example.com'],
-        platform: 'gitlab',
-        repositoryCache: 'enabled',
-        timezone: 'UTC',
-      }),
+
+// Simulate expression substitution before Bash runs the Configure step.
+function runConfigure(globalConfig: string): {config: Record<string, unknown>; stderr: string} {
+  const action = asRecord(load(actionYaml))
+  const step = asSteps(asRecord(action.runs).steps).find(candidate => candidate.id === 'configure')
+  expect(asRecord(step?.env).global_config).toBe('${{ inputs.global-config }}')
+  const script = String(step?.run).replaceAll(/\$\{\{(.*?)\}\}/g, (_, expression: string) =>
+    expression.trim() === 'env.global_config' ? globalConfig : 'test',
+  )
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'configure-'))
+  const outputPath = path.join(directory, 'output')
+
+  try {
+    const result = cp.spawnSync('bash', ['--noprofile', '--norc', '-Eeuo', 'pipefail', '-c', script], {
+      encoding: 'utf8',
+      env: {
+        PATH: process.env.PATH,
+        GITHUB_OUTPUT: outputPath,
+        execution_mode: 'container',
+        global_config: globalConfig,
+        zzglobal_config: extractBaseConfig(),
+      },
+    })
+    expect(result.status, result.stderr).toBe(0)
+
+    const output = /^global-config=(.*)$/m.exec(fs.readFileSync(outputPath, 'utf8'))?.[1] ?? ''
+    expect(output, result.stderr).not.toBe('')
+
+    return {config: asRecord(JSON.parse(output)), stderr: result.stderr}
+  } finally {
+    fs.rmSync(directory, {recursive: true, force: true})
+  }
+}
+
+test('global-config input reaches the Configure output unaltered and merges with the base config', () => {
+  const base = asRecord(JSON.parse(extractBaseConfig()))
+  const literal = 'a "quoted" \'value\' $HOME ${PATH} $(echo expanded) `echo expanded` C:\\temp\\new\nline'
+  const input = JSON.stringify(
+    {
+      prBodyNotes: [literal],
+      onboarding: false,
+      description: ['replaced'],
+      onboardingConfig: {extends: ['local>owner/preset'], labels: [literal]},
     },
-  }).toString()
+    null,
+    2,
+  )
 
-  const mergedConfig = asRecord(JSON.parse(output))
+  const {config} = runConfigure(`\n${input}\n`)
 
-  expect(mergedConfig).not.toHaveProperty('cacheDir')
-  expect(mergedConfig).not.toHaveProperty('gitAuthor')
-  expect(mergedConfig).not.toHaveProperty('gitIgnoredAuthors')
-  expect(mergedConfig).not.toHaveProperty('platform')
-  expect(mergedConfig).not.toHaveProperty('repositoryCache')
-  expect(mergedConfig.allowedCommands).not.toEqual(['^unsafe$'])
-  expect(mergedConfig.timezone).toBe('UTC')
+  expect(config).toEqual({
+    ...base,
+    prBodyNotes: [literal],
+    onboarding: false,
+    description: ['replaced'],
+    onboardingConfig: {...asRecord(base.onboardingConfig), extends: ['local>owner/preset'], labels: [literal]},
+  })
+})
+
+test('global-config cannot override protected fields directly, through force, or by legacy name', () => {
+  const base = asRecord(JSON.parse(extractBaseConfig()))
+  const protectedFields = {
+    allowedCommands: ['^unsafe$'],
+    allowedPostUpgradeCommands: ['^unsafe$'],
+    cacheDir: '/tmp/unsafe-cache',
+    gitAuthor: 'attacker <attacker@example.com>',
+    gitIgnoredAuthors: ['trusted@example.com'],
+    platform: 'gitlab',
+    repositoryCache: 'enabled',
+  }
+
+  const {config} = runConfigure(
+    JSON.stringify({
+      ...protectedFields,
+      timezone: 'UTC',
+      force: {...protectedFields, schedule: [], force: {...protectedFields, automerge: false}},
+    }),
+  )
+
+  expect(config).toEqual({...base, timezone: 'UTC', force: {schedule: [], force: {automerge: false}}})
+})
+
+// Renovate lets `force` and `repositories[]` entries supersede the dry-run, repository and branch action inputs
+const invocationSettings = {
+  autodiscover: true,
+  autodiscoverFilter: ['other/*'],
+  baseBranch: 'other',
+  baseBranches: ['other'],
+  baseBranchPatterns: ['other'],
+  dryRun: null,
+  repositories: ['other/repo'],
+  useBaseBranchConfig: 'merge',
+}
+
+test('global-config force cannot override invocation settings, while top-level options are kept', () => {
+  const base = asRecord(JSON.parse(extractBaseConfig()))
+
+  const {config} = runConfigure(
+    JSON.stringify({
+      ...invocationSettings,
+      force: {
+        ...invocationSettings,
+        schedule: ['at any time'],
+        force: {...invocationSettings, automerge: false},
+      },
+    }),
+  )
+
+  expect(config).toEqual({
+    ...base,
+    ...invocationSettings,
+    force: {schedule: ['at any time'], force: {automerge: false}},
+  })
+})
+
+test('global-config repository entries cannot override protected or invocation settings', () => {
+  const base = asRecord(JSON.parse(extractBaseConfig()))
+  const overrides = {...invocationSettings, allowedCommands: [], allowedPostUpgradeCommands: [], platform: 'gitlab'}
+
+  const {config} = runConfigure(
+    JSON.stringify({
+      repositories: [
+        'owner/plain',
+        {...overrides, repository: 'owner/object', labels: ['keep'], force: {...overrides, schedule: []}},
+      ],
+    }),
+  )
+
+  expect(config).toEqual({
+    ...base,
+    repositories: ['owner/plain', {repository: 'owner/object', labels: ['keep'], force: {schedule: []}}],
+  })
+})
+
+test('global-config ignores globalExtends with a warning but keeps ordinary presets', () => {
+  const base = asRecord(JSON.parse(extractBaseConfig()))
+  const globalExtends = ['local>owner/admin-preset']
+  const presets = {extends: ['local>owner/preset']}
+  const repository = {repository: 'owner/object', ...presets, labels: ['keep']}
+  const cases = [
+    [{...presets, globalExtends}, presets],
+    [{force: {globalExtends, force: {globalExtends, ...presets}}}, {force: {force: presets}}],
+    [{repositories: [{...repository, globalExtends, force: {globalExtends}}]}, {repositories: [{...repository, force: {}}]}],
+  ]
+
+  for (const [input, expected] of cases) {
+    const {config, stderr} = runConfigure(JSON.stringify(input))
+    expect(config).toEqual({...base, ...expected})
+    expect(stderr.match(/globalExtends/g)).toHaveLength(1)
+    expect(stderr).not.toContain('admin-preset')
+  }
+
+  expect(runConfigure(JSON.stringify(presets)).stderr).not.toContain('globalExtends')
+})
+
+test('empty global-config keeps the base config', () => {
+  const base = asRecord(JSON.parse(extractBaseConfig()))
+
+  for (const input of ['', '{}']) {
+    expect(runConfigure(input).config, input).toEqual(base)
+  }
+})
+
+test('invalid global-config warns and falls back to the base config', () => {
+  const base = asRecord(JSON.parse(extractBaseConfig()))
+  const inputs = ['{"timezone":', '[]', 'null', ' \n ', '{} {}', '{"onboardingConfig":"x"}', '{"onboardingConfig":[1]}']
+
+  for (const input of inputs) {
+    const {config, stderr} = runConfigure(input)
+
+    expect(config, input).toEqual(base)
+    expect(stderr, input).toContain('Warning: User global-config is not valid JSON, falling back to base config')
+  }
 })
 
 test('pinned Renovate version includes the stability-days fix', () => {
