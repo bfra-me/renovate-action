@@ -20,8 +20,8 @@
 ## Notes for [v9](https://github.com/bfra-me/renovate-action/releases/tag/9.0.0)
 
 - Renovate upgraded to **v43**.
-- Docker-backed execution remains active in v9.
-- Docker execution is now marked deprecated and planned for removal in v10.
+- Docker-backed execution remained active in v9.
+- Docker execution was marked deprecated with removal planned for v10; that removal did not occur. v10 still runs Renovate in Docker, and `container` is the only supported `execution-mode`.
 - Action-level template/branding inputs removed.
 - Analytics features removed.
 
@@ -49,7 +49,7 @@ jobs:
   renovate:
     runs-on: ubuntu-latest
     steps:
-      - uses: bfra-me/renovate-action@v9
+      - uses: bfra-me/renovate-action@v10
         with:
           dry-run: ${{ github.event_name == 'pull_request' }}
           renovate-app-id: ${{ secrets.APPLICATION_ID }}
@@ -65,7 +65,7 @@ jobs:
 | `branch` | Run Renovate on this branch | No |  |
 | `cache` | Enable the Renovate cache | No | `false` |
 | `dry-run` | Perform a dry run by logging messages instead of creating/updating/deleting branches and PRs | No | `false` |
-| `execution-mode` | v9 deprecation-scaffolding input. Docker mode remains active in v9. | No | `container` |
+| `execution-mode` | Only `container` is supported; other values warn and fall back to `container` | No | `container` |
 | `global-config` | Additional Renovate configuration merged with base config while preserving security boundaries | No | `{}` |
 | `log-level` | Set the log level | No | `info` |
 | `print-config` | Log fully-resolved Renovate config for each repository | No | `false` |
@@ -79,7 +79,7 @@ The `global-config` input allows you to provide additional Renovate configuratio
 #### Basic Usage
 
 ```yaml
-- uses: bfra-me/renovate-action@v9
+- uses: bfra-me/renovate-action@v10
   with:
     renovate-app-id: ${{ secrets.APPLICATION_ID }}
     renovate-app-private-key: ${{ secrets.APPLICATION_PRIVATE_KEY }}
@@ -260,7 +260,7 @@ global-config: |
 **Environment-specific Configuration:**
 
 ```yaml
-- uses: bfra-me/renovate-action@v9
+- uses: bfra-me/renovate-action@v10
   with:
     renovate-app-id: ${{ secrets.APPLICATION_ID }}
     renovate-app-private-key: ${{ secrets.APPLICATION_PRIVATE_KEY }}
