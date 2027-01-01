@@ -3,7 +3,7 @@ title: Renovate Action
 description: Documentation for the self-hosted Renovate GitHub Action.
 template: splash
 hero:
-  tagline: v9 runs Renovate v44 and deprecates Docker-backed execution for planned removal in v10.
+  tagline: v10 runs Renovate v44 using Docker-backed execution.
   actions:
     - text: View usage
       link: /renovate-action/guides/usage/
@@ -17,17 +17,17 @@ hero:
 
 import {Card, CardGrid} from '@astrojs/starlight/components'
 
-## v9 highlights
+## v10 highlights
 
 <CardGrid>
   <Card title="Renovate v44" icon="approve-check">
-    v9 runs Renovate v44.x.
+    v10 runs Renovate v44.x.
   </Card>
   <Card title="GitHub App Auth" icon="setting">
     Secure authentication using GitHub App credentials.
   </Card>
-  <Card title="Docker Deprecation" icon="warning">
-    Docker-backed execution remains active in v9 but is deprecated and planned for removal in v10.
+  <Card title="Docker Execution" icon="information">
+    Renovate runs in a Docker container, the only supported execution mode.
   </Card>
   <Card title="Global Configuration" icon="document">
     Supports merged global configurations with built-in security boundaries.
@@ -36,5 +36,4 @@ import {Card, CardGrid} from '@astrojs/starlight/components'
 
 ## Migration notes
 
-- **Docker Deprecation**: Docker-backed execution remains active in v9 but is deprecated and planned for removal in v10. Keep existing workflows on container execution for v9.
 - **Removed Inputs**: Action-level template, branding, and analytics/dashboard features are fully removed in v9. Remove these inputs from your workflow configurations.
