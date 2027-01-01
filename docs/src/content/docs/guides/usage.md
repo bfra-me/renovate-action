@@ -1,6 +1,6 @@
 ---
 title: Usage
-description: Current v9 guidance for running Renovate with GitHub App authentication.
+description: Current v10 guidance for running Renovate with GitHub App authentication.
 ---
 
 ## Workflow shape
@@ -19,7 +19,7 @@ jobs:
   renovate:
     runs-on: ubuntu-latest
     steps:
-      - uses: bfra-me/renovate-action@v9
+      - uses: bfra-me/renovate-action@v10
         with:
           renovate-app-id: ${{ secrets.APPLICATION_ID }}
           renovate-app-private-key: ${{ secrets.APPLICATION_PRIVATE_KEY }}
@@ -38,7 +38,7 @@ The Renovate version is set by `RENOVATE_VERSION` in `action.yaml`. The action d
 | `branch` | Run Renovate against a specific base branch. | unset |
 | `cache` | Enable the Renovate cache. | `false` |
 | `dry-run` | Log changes without creating, updating, or deleting branches and pull requests. | `false` |
-| `execution-mode` | v9 deprecation-scaffolding input. | `container` |
+| `execution-mode` | Execution mode. Only `container` is supported. | `container` |
 | `global-config` | Add Renovate configuration as a JSON object. | `{}` |
 | `log-level` | Set the Renovate log level. | `info` |
 | `print-config` | Log the fully resolved Renovate configuration. | `false` |
@@ -72,8 +72,8 @@ The following boundaries are enforced by the action and cannot be changed throug
 
 Invalid JSON or a non-object value causes the action to use the base configuration instead of the supplied value. See the merge and validation logic in [`action.yaml`](https://github.com/bfra-me/renovate-action/blob/main/action.yaml) for the authoritative behavior.
 
-## Docker execution in v9
+## Docker execution
 
-Docker-backed execution remains active in v9, and `execution-mode` defaults to `container`. Other execution-mode values are not supported in v9 and fall back to container mode with a warning. Docker-based action execution is deprecated and is planned for removal in v10; this guide does not specify behavior for v10.
+Renovate runs in a Docker container, and `execution-mode` defaults to `container`. Other values are not supported and fall back to container mode with a warning.
 
 The container setup and tool installation behavior is defined by [`docker/entrypoint.sh`](https://github.com/bfra-me/renovate-action/blob/main/docker/entrypoint.sh).

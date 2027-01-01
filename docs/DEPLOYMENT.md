@@ -19,4 +19,4 @@ pnpm run build
 ## Notes
 
 - This site no longer hosts analytics dashboards.
-- See the [current Usage guide](src/content/docs/guides/usage.md) for v9 usage and Docker deprecation context.
+- See the [current Usage guide](src/content/docs/guides/usage.md) for v10 usage and Docker execution context.

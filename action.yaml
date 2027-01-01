@@ -24,7 +24,7 @@ inputs:
     required: false
     default: 'false'
   execution-mode:
-    description: v9 deprecation scaffolding input. Docker container execution remains active in v9 and is planned for removal in v10.
+    description: Execution mode for Renovate. Only `container` is supported; other values warn and fall back to `container`.
     required: false
     default: container
   global-config:
@@ -125,7 +125,7 @@ runs:
         set -euo pipefail
 
         if [ "${execution_mode}" != "container" ]; then
-          echo "::warning::execution-mode=${execution_mode} is not supported in v9. Using container mode."
+          echo "::warning::Unsupported execution-mode. Only 'container' is supported; using container mode."
         fi
 
         renovate_username="${{ env.renovate_app_slug }}[bot]"
@@ -241,11 +241,6 @@ runs:
           renovate-username=${renovate_username}
           renovate-version=${{ env.RENOVATE_VERSION }}
         EOF
-      shell: 'bash -Eeuo pipefail {0}'
-
-    - name: v9 deprecation notice
-      run: |
-        echo "::warning::Docker-based action execution is deprecated and is planned for removal in v10."
       shell: 'bash -Eeuo pipefail {0}'
 
     - name: Restore Renovate Cache
