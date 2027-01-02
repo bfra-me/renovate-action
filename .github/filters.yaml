@@ -1,6 +1,6 @@
 config: &config
   - .github/**
-  - pnpm-workspace.yaml
+  - bunfig.toml
   - '*.config.ts'
   - '**.json5?'
   - '**.md'
@@ -16,8 +16,8 @@ src-changed: &src-changed
   - '**/src/**'
   - action.yaml
   - '**/package.json'
-  - pnpm-lock.yaml
-  - pnpm-workspace.yaml
+  - bun.lock
+  - bunfig.toml
   - '**/tsconfig.json'
 action-self-test-changed:
   - action.yaml
@@ -25,8 +25,8 @@ action-self-test-changed:
 docs-build-changed:
   - docs/**
   - package.json
-  - pnpm-lock.yaml
-  - pnpm-workspace.yaml
+  - bun.lock
+  - bunfig.toml
   - .github/workflows/main.yaml
   - .github/filters.yaml
 should-check:

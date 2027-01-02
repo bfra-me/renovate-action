@@ -39,8 +39,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Setup pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - id: set-node-version
         name: Setup Node.js at version from package.json
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -58,17 +56,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Setup pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          cache: pnpm
           node-version: ${{ needs.setup.outputs.node-version }}
       - name: Install dependencies
-        run: pnpm bootstrap
+        run: test -f bun.lock && bun install --frozen-lockfile
       - name: Check
-        run: pnpm check
+        run: bun run check
 
   test:
     if: ${{ github.event_name == 'push' || needs.setup.outputs.src-changed == 'true' }}
@@ -77,16 +74,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Setup pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          cache: pnpm
           node-version: ${{ needs.setup.outputs.node-version }}
       - name: Install dependencies
-        run: pnpm bootstrap
-      - run: pnpm test
+        run: test -f bun.lock && bun install --frozen-lockfile
+      - run: bun run test
       - if: github.repository_owner == 'bfra-me' && github.event_name == 'push' && github.ref_name == github.event.repository.default_branch && needs.setup.outputs.action-self-test-changed == 'true'
         name: Self-test
         uses: ./
@@ -104,17 +100,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Setup pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          cache: pnpm
           node-version: ${{ needs.setup.outputs.node-version }}
       - name: Install dependencies
-        run: pnpm bootstrap
+        run: test -f bun.lock && bun install --frozen-lockfile
       - name: Rebuild the dist/ directory
-        run: pnpm run build-action
+        run: bun run build-action
       - if: ${{ needs.setup.outputs.dist-changed == 'true' }}
         name: Compare the expected and actual dist/ directories
         run: |
@@ -138,26 +133,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Setup pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          cache: pnpm
           node-version: ${{ needs.setup.outputs.node-version }}
       - name: Install dependencies
-        run: pnpm bootstrap
+        run: test -f bun.lock && bun install --frozen-lockfile
       - name: Setup Pages
         id: pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - name: Build with Astro
         run: |
-          pnpm --filter ${{ needs.setup.outputs.docs-build-path }} run build \
+          bun run --cwd ${{ needs.setup.outputs.docs-build-path }} build \
             --site "${{ steps.pages.outputs.origin }}" \
             --base "${{ steps.pages.outputs.base_path }}"
       - name: Test docs preview
         run: |
-          pnpm run preview &
+          bun run preview &
           PREVIEW_PID=$!
           cleanup() {
             kill "$PREVIEW_PID" 2>/dev/null || true
@@ -249,18 +243,17 @@ jobs:
       - if: env.DRY_RUN != 'true'
         name: Push `${{ env.RELEASE_BRANCH }}` branch
         run: git push origin ${{ env.RELEASE_BRANCH }}:${{ env.RELEASE_BRANCH }}
-      - name: Setup pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          cache: pnpm
           node-version: ${{ needs.setup.outputs.node-version }}
       - name: Install dependencies
-        run: pnpm bootstrap --frozen-lockfile
+        run: test -f bun.lock && bun install --frozen-lockfile
       - if: env.DRY_RUN != 'true'
         name: Build release
-        run: pnpm run build-action
+        run: bun run build-action
       - name: Semantic Release
         id: semantic-release
         env:
@@ -272,7 +265,7 @@ jobs:
           LOG_LEVEL: debug
         run: |
           export GITHUB_REF=refs/heads/${{ env.RELEASE_BRANCH }} GITHUB_SHA=${{ steps.merge.outputs.commit }}
-          pnpm semantic-release --dry-run ${{ env.DRY_RUN }} --ci ${{ env.DRY_RUN != 'true' }}
+          bun run semantic-release --dry-run ${{ env.DRY_RUN }} --ci ${{ env.DRY_RUN != 'true' }}
 
       - name: Push Release Branch To Major Branch
         if: ${{ env.DRY_RUN != 'true' && steps.semantic-release.outputs.new-release-published == 'true' }}

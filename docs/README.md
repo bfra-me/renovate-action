@@ -17,17 +17,17 @@ Files under `src/content/docs/` become routes based on their paths. The `guides/
 
 ## Local workflow
 
-Run these commands from `docs/`:
+Use Node 24 and the Bun version pinned by `packageManager` in the root `package.json`. Run these commands from the repository root:
 
-| Command        | Purpose                                      |
-| -------------- | -------------------------------------------- |
-| `pnpm install` | Install the docs workspace dependencies.     |
-| `pnpm dev`     | Start the local Astro development server.    |
-| `pnpm check`   | Run Astro/Starlight content and type checks. |
-| `pnpm build`   | Build the production site into `docs/dist`.  |
-| `pnpm preview` | Preview the production build locally.        |
+| Command                      | Purpose                                      |
+| ---------------------------- | -------------------------------------------- |
+| `bun run bootstrap`          | Install all workspace dependencies.          |
+| `bun run --cwd docs dev`     | Start the local Astro development server.    |
+| `bun run --cwd docs check`   | Run Astro/Starlight content and type checks. |
+| `bun run --cwd docs build`   | Build the production site into `docs/dist`.  |
+| `bun run --cwd docs preview` | Preview the production build locally.        |
 
-From the repository root, `pnpm check-docs` runs the docs check through the workspace filter. Use `pnpm build` when validating the complete repository build.
+`bun run check-docs` also runs the docs check, and `bun run check` includes it. Use `bun run build` when validating the complete repository build.
 
 ## Deployment handoff
 

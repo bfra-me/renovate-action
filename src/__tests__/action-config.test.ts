@@ -397,10 +397,13 @@ test('Docker analytics snippets never interpolate shell values into JS source', 
 })
 
 test('package scripts keep the full workspace build separate from the action build', () => {
-  const scripts = asRecord(asRecord(JSON.parse(packageJson)).scripts)
+  const manifest = asRecord(JSON.parse(packageJson))
+  const scripts = asRecord(manifest.scripts)
 
+  expect(manifest.packageManager).toMatch(/^bun@\d+\.\d+\.\d+$/)
   expect(scripts['build-action']).toBe('tsup')
-  expect(scripts.build).toBe('tsup && pnpm -r --stream run build')
+  expect(scripts.build).toBe('bun run build-action && bun run --cwd docs build')
+  expect(scripts.test).toBe('vitest run')
 })
 
 test('setup keeps Node and filter outputs without bootstrapping dependencies', () => {
@@ -418,10 +421,34 @@ test('setup keeps Node and filter outputs without bootstrapping dependencies', (
   )
   expect(outputs['docs-build-changed']).toBe("${{ contains(steps.filter.outputs.changes, 'docs-build-changed') }}")
   expect(outputs['src-changed']).toBe("${{ contains(steps.filter.outputs.changes, 'src-changed') }}")
-  expect(steps.some(step => step.run === 'pnpm bootstrap')).toBe(false)
+  expect(steps.some(step => String(step.run ?? '').includes('bun install'))).toBe(false)
+  expect(steps.some(step => String(step.uses ?? '').startsWith('oven-sh/setup-bun@'))).toBe(false)
 })
 
-test('CI filters define the action self-test and Docs build inputs exactly', () => {
+test('CI jobs install with Bun and keep the Node version from setup', () => {
+  const jobs = {
+    check: 'bun run check',
+    test: 'bun run test',
+    build: 'bun run build-action',
+    'build-docs': 'bun run preview',
+    release: 'bun run semantic-release',
+  }
+
+  for (const [name, command] of Object.entries(jobs)) {
+    const steps = asSteps(getJob(name).steps)
+    const uses = steps.map(step => String(step.uses ?? ''))
+    const runs = steps.map(step => String(step.run ?? ''))
+    const setupNode = steps.find(step => String(step.uses).startsWith('actions/setup-node@'))
+
+    expect(uses, name).toContainEqual(expect.stringMatching(/^oven-sh\/setup-bun@[0-9a-f]{40}$/))
+    expect(setupNode?.['with'], name).toMatchObject({'node-version': '${{ needs.setup.outputs.node-version }}'})
+    expect(setupNode?.['with'], name).not.toHaveProperty('cache', 'pnpm')
+    expect(runs, name).toContain('test -f bun.lock && bun install --frozen-lockfile')
+    expect(runs, name).toContainEqual(expect.stringContaining(command))
+  }
+})
+
+test('CI filters define the action self-test, source and Docs build inputs', () => {
   const filters = readFilters()
 
   expect(filters['action-self-test-changed']).toEqual([
@@ -431,11 +458,12 @@ test('CI filters define the action self-test and Docs build inputs exactly', () 
   expect(filters['docs-build-changed']).toEqual([
     'docs/**',
     'package.json',
-    'pnpm-lock.yaml',
-    'pnpm-workspace.yaml',
+    'bun.lock',
+    'bunfig.toml',
     '.github/workflows/main.yaml',
     '.github/filters.yaml',
   ])
+  expect(filters['src-changed']).toEqual(expect.arrayContaining(['bun.lock', 'bunfig.toml']))
 })
 
 test('self-test runs only for trusted default-branch pushes with action changes', () => {
@@ -467,22 +495,22 @@ test('check does not build the root workspace or preview Docs', () => {
   const steps = asSteps(getJob('check').steps)
   const runs = steps.map(step => String(step.run ?? ''))
 
-  expect(runs).not.toContain('pnpm build')
-  expect(runs.some(run => run.includes('pnpm run preview'))).toBe(false)
+  expect(runs).not.toContain('bun run build')
+  expect(runs.some(run => run.includes('bun run preview'))).toBe(false)
 })
 
 test('action build and release use the action-only build command', () => {
   const buildSteps = asSteps(getJob('build').steps)
   const releaseSteps = asSteps(getJob('release').steps)
 
-  expect(buildSteps.map(step => step.run)).toContain('pnpm run build-action')
-  expect(releaseSteps.map(step => step.run)).toContain('pnpm run build-action')
+  expect(buildSteps.map(step => step.run)).toContain('bun run build-action')
+  expect(releaseSteps.map(step => step.run)).toContain('bun run build-action')
 })
 
 test('build-docs runs the existing preview endpoint check after the Astro build', () => {
   const steps = asSteps(getJob('build-docs').steps)
   const astroBuildIndex = steps.findIndex(step => step.name === 'Build with Astro')
-  const previewIndex = steps.findIndex(step => String(step.run ?? '').includes('pnpm run preview'))
+  const previewIndex = steps.findIndex(step => String(step.run ?? '').includes('bun run preview'))
   const preview = steps[previewIndex]
 
   expect(astroBuildIndex).toBeGreaterThanOrEqual(0)

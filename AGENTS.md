@@ -31,7 +31,7 @@ Composite GitHub Action that runs self-hosted Renovate in Docker with GitHub App
 | Release flow | `.github/workflows/main.yaml` → `release` job | Merges main→release branch, semantic-release, pushes major tag |
 | Renovate self-config | `.github/renovate.json5` | Extends `bfra-me/renovate-config#v4`, custom managers, post-upgrade tasks |
 | Path filtering | `.github/filters.yaml` | Controls which CI jobs run based on changed paths |
-| Docs site | `docs/` | Astro/Starlight — separate pnpm workspace package |
+| Docs site | `docs/` | Astro/Starlight — separate Bun workspace package |
 | Agent instructions | `.github/copilot-instructions.md` | Golden rules for Copilot + Fro Bot collaboration |
 
 ## CODE MAP
@@ -46,16 +46,18 @@ Composite GitHub Action that runs self-hosted Renovate in Docker with GitHub App
 
 ## CONVENTIONS
 
-- **Package manager**: pnpm only. Never npm/yarn.
+- **Package manager**: Bun, pinned by `packageManager` in `package.json`. Never pnpm/npm/yarn for repo tooling. The pnpm and Yarn installed by `docker/entrypoint.sh` are downstream Renovate support, not repo tooling.
+- **Node.js**: Node 24 remains the tooling runtime (ESLint, Vitest, tsup, semantic-release).
+- **Testing**: `bun run test` (Vitest). Never `bun test`, which runs Bun's own test runner.
 - **ESM-only**: No `require()` or `module.exports`.
 - **Action pins**: External workflow actions pinned to **full commit SHAs** with version comment.
 - **Renovate annotations**: `# renovate: datasource=... depName=...` on version lines for auto-updates.
 - **Commits**: Conventional commits (`feat`, `fix`, `build`, `chore`, etc.). Semantic commit types vary by update severity for Renovate deps.
 - **Shell**: `bash -Eeuo pipefail` in all workflow and action shell steps.
 - **Type safety**: Strict — no `any`, `@ts-ignore`, `@ts-expect-error`.
-- **Hooks**: `simple-git-hooks` + `lint-staged` via `postinstall`. No `pre-push` hooks (interferes with Renovate automation).
+- **Hooks**: `simple-git-hooks` + `lint-staged` via `postinstall`. Set `SKIP_INSTALL_SIMPLE_GIT_HOOKS=1` when installing in a shared worktree so the install doesn't rewrite hooks. No `pre-push` hooks (interferes with Renovate automation).
 - **Release**: `main` → merge to `release` branch → `semantic-release` → pushes major version branch (`v9`).
-- **Workspace**: pnpm workspace — root + `docs/`.
+- **Workspace**: Bun workspace — root + `docs/`.
 
 ## ANTI-PATTERNS (THIS PROJECT)
 
@@ -63,7 +65,7 @@ Composite GitHub Action that runs self-hosted Renovate in Docker with GitHub App
 - **Never use `pull_request_target`** unless explicitly justified in PR body.
 - **Never pass untrusted user content into shell evaluation**.
 - **Never add `pre-push` hooks** to agent automation workflows.
-- **No dist drift** — if `src/` changes, rebuild `dist/` with `pnpm build` and commit artifacts. CI verifies this.
+- **No dist drift** — if `src/` changes, rebuild `dist/` with `bun run build-action` and commit artifacts. CI verifies this.
 - **No dependency sprawl** — minimize added packages.
 
 ## UNIQUE STYLES
@@ -76,14 +78,17 @@ Composite GitHub Action that runs self-hosted Renovate in Docker with GitHub App
 ## COMMANDS
 
 ```bash
-pnpm bootstrap          # Install deps (prefer-offline)
-pnpm build              # tsup bundle + workspace builds
-pnpm check              # Type-check + lint + docs check
-pnpm test               # vitest run
-pnpm dev                # tsup watch mode
-pnpm fix                # eslint --fix
-pnpm check-types        # tsc --noEmit
-pnpm lint               # eslint
+bun run bootstrap               # Install deps (bun install)
+bun install --frozen-lockfile   # CI install
+bun run build                   # Action bundle + docs workspace build
+bun run build-action            # Action bundle only (tsup)
+bun run check                   # Type-check + lint + docs check
+bun run test                    # Vitest (not `bun test`)
+bun run dev                     # tsup watch mode
+bun run fix                     # eslint --fix
+bun run check-types             # tsc --noEmit
+bun run lint                    # eslint
+bun run --cwd docs <script>     # Docs workspace script, from root
 ```
 
 ## NOTES
