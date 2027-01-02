@@ -1,5 +1,7 @@
 config: &config
   - .github/**
+  - .prettierignore
+  - biome.json
   - bunfig.toml
   - '*.ts'
   - '**.json5?'
