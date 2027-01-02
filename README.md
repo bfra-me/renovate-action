@@ -185,7 +185,7 @@ The action implements several security measures to ensure safe configuration mer
 - `repositoryCache` - Managed by the action's caching strategy
 - `globalExtends` - Ignored with a warning, because its presets load after the action filters the configuration
 
-Only trusted workflow authors should supply `global-config`. If you set `endpoint`, use a trusted GitHub API URL. Renovate sends the GitHub App installation token to that URL.
+Only trusted workflow authors should supply `global-config`. If you set `endpoint` or `RENOVATE_ENDPOINT`, use a trusted HTTPS URL for the GitHub API. Renovate sends the GitHub App installation token to that URL.
 
 The action filters only the fields you supply directly; presets named in `extends` resolve later, inside Renovate, and are not filtered. A top-level `repositories` list is kept: explicit action filters still apply to autodiscovery, but Renovate may use the configured list when discovery finds no matches.
 
