@@ -193,13 +193,13 @@ The action performs comprehensive validation of your global configuration:
 
 ```yaml
 # ❌ Invalid JSON syntax
-global-config-invalid: '{ "extends": ["config:recommended" }'  # Missing closing bracket
+global-config-invalid: '{ "extends": ["config:recommended" }' # Missing closing bracket
 
 # ❌ Not a JSON object
-global-config-array: '["config:recommended"]'  # Array instead of object
+global-config-array: '["config:recommended"]' # Array instead of object
 
 # ❌ Attempting to override protected fields
-global-config-protected: '{ "allowedCommands": ["npm audit"] }'  # Security violation
+global-config-protected: '{ "allowedCommands": ["npm audit"] }' # Security violation
 ```
 
 **Valid Configuration:**

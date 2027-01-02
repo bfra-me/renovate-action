@@ -124,7 +124,7 @@ test('allowedCommands rejects dangerous Ruby bundler commands', () => {
   const patterns = extractAllowedCommands()
   expect(isAllowed(patterns, 'bundle update ../../evil')).toBe(false)
   expect(isAllowed(patterns, 'bundle exec rubocop -A .; curl evil')).toBe(false)
-  expect(isAllowed(patterns, "bundle exec ruby -e 'system(\"curl evil\")'")).toBe(false)
+  expect(isAllowed(patterns, 'bundle exec ruby -e \'system("curl evil")\'')).toBe(false)
 })
 
 test('allowedCommands rejects Bundler package tokens starting with - or .', () => {
@@ -152,7 +152,9 @@ test('allowedCommands rejects obsolete .npmrc checkout commands', () => {
 test('allowedCommands permits only the exact Home Assistant add-on release bump command', () => {
   const patterns = extractAllowedCommands()
 
-  expect(isAllowed(patterns, '/bin/bash --noprofile --norc -- .github/scripts/renovate-bump-addon-releases.sh')).toBe(true)
+  expect(isAllowed(patterns, '/bin/bash --noprofile --norc -- .github/scripts/renovate-bump-addon-releases.sh')).toBe(
+    true,
+  )
 
   const rejectedCommands = [
     'bash --noprofile --norc -- .github/scripts/renovate-bump-addon-releases.sh',
@@ -335,7 +337,10 @@ test('global-config ignores globalExtends with a warning but keeps ordinary pres
   const cases = [
     [{...presets, globalExtends}, presets],
     [{force: {globalExtends, force: {globalExtends, ...presets}}}, {force: {force: presets}}],
-    [{repositories: [{...repository, globalExtends, force: {globalExtends}}]}, {repositories: [{...repository, force: {}}]}],
+    [
+      {repositories: [{...repository, globalExtends, force: {globalExtends}}]},
+      {repositories: [{...repository, force: {}}]},
+    ],
   ]
 
   for (const [input, expected] of cases) {
@@ -484,10 +489,7 @@ test('dependency review audits Bun dependencies on pull requests and weekly', ()
 test('CI filters define the action self-test, source and Docs build inputs', () => {
   const filters = readFilters()
 
-  expect(filters['action-self-test-changed']).toEqual([
-    'action.yaml',
-    'docker/**',
-  ])
+  expect(filters['action-self-test-changed']).toEqual(['action.yaml', 'docker/**'])
   expect(filters['docs-build-changed']).toEqual([
     'docs/**',
     'package.json',
@@ -512,7 +514,7 @@ test('self-test runs only for trusted default-branch pushes with action changes'
   const expectedCondition = [
     "github.repository_owner == 'bfra-me'",
     "github.event_name == 'push'",
-    "github.ref_name == github.event.repository.default_branch",
+    'github.ref_name == github.event.repository.default_branch',
     "needs.setup.outputs.action-self-test-changed == 'true'",
   ].join(' && ')
 
