@@ -29,7 +29,7 @@ Composite GitHub Action that runs self-hosted Renovate in Docker with GitHub App
 | Config security | `action.yaml` → `validate_json()`, `merge_global_config()` | Protected fields: `allowedCommands`, `platform`, `gitAuthor`, `gitIgnoredAuthors`, `cacheDir`, `repositoryCache` |
 | CI pipeline | `.github/workflows/main.yaml` | setup → check/test → build → build-docs → release |
 | Release flow | `.github/workflows/main.yaml` → `release` job | Merges main→release branch, semantic-release, pushes major tag |
-| Renovate self-config | `.github/renovate.json5` | Extends `bfra-me/renovate-config#v4`, custom managers, post-upgrade tasks |
+| Renovate self-config | `.github/renovate.json5` | Extends the `bfra-me/.github` internal preset and defines custom managers and post-upgrade tasks |
 | Path filtering | `.github/filters.yaml` | Controls which CI jobs run based on changed paths |
 | Docs site | `docs/` | Astro/Starlight — separate Bun workspace package |
 | Agent instructions | `.github/copilot-instructions.md` | Golden rules for Copilot + Fro Bot collaboration |
@@ -55,9 +55,9 @@ Composite GitHub Action that runs self-hosted Renovate in Docker with GitHub App
 - **Renovate annotations**: `# renovate: datasource=... depName=...` on version lines for auto-updates.
 - **Commits**: Conventional commits (`feat`, `fix`, `build`, `chore`, etc.). Semantic commit types vary by update severity for Renovate deps.
 - **Shell**: `bash -Eeuo pipefail` in all workflow and action shell steps.
-- **Type safety**: Strict — no `any`, `@ts-ignore`, `@ts-expect-error`.
+- **Type safety**: Strict — no `any`, `@ts-ignore`, `@ts-expect-error`. `bun run check-types` runs `tsc` over `src/` and root `*.ts` (see `tsconfig.json`).
 - **Hooks**: `simple-git-hooks` + `lint-staged` via `postinstall`. Set `SKIP_INSTALL_SIMPLE_GIT_HOOKS=1` when installing in a shared worktree so the install doesn't rewrite hooks. No `pre-push` hooks (interferes with Renovate automation).
-- **Release**: `main` → merge to `release` branch → `semantic-release` → pushes major version branch (`v9`).
+- **Release**: `main` → merge to `release` branch → `semantic-release` → pushes the major version branch (`v<major>`).
 - **Workspace**: Bun workspace — root + `docs/`.
 
 ## ANTI-PATTERNS (THIS PROJECT)
@@ -97,5 +97,5 @@ bun run --cwd docs <script>     # Docs workspace script, from root
 - `src/` TypeScript is scaffold code (wait utility from GitHub Action template). The actual action logic is entirely in `action.yaml` shell steps and `docker/entrypoint.sh`.
 - Renovate runs in Docker. `container` is the only supported `execution-mode`; other values warn and fall back to it.
 - The `release` job uses a dedicated `release` branch — it merges `main` into `release`, runs semantic-release there, then pushes the major version branch.
-- Cache system: Uses GitHub Actions cache with key `renovate-cache-v{MAJOR}`. Cache is deleted and re-saved on push events.
+- Cache key: `renovate-cache-v{MAJOR}` uses the Renovate major version, not the action version.
 - The action wraps `renovatebot/github-action` — it doesn't run Renovate directly.
