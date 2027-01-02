@@ -459,10 +459,12 @@ jobs:
               || ''
             }}
         with:
-          # Fix runs open a pull request. In the default mode their edits are thrown away with the runner.
+          # Fix runs and dispatched prompts outside review mode open a pull request. In the default mode their edits are
+          # thrown away with the runner. `inputs.mode` is empty for workflow_call, so a caller's prompt is unaffected.
           output-mode: >-
             ${{
-              (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && !inputs.prompt && 'branch-pr'
+              (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+              && (!inputs.prompt || inputs.mode == 'autoheal') && 'branch-pr'
               || 'auto'
             }}
           isolate-agent: true
