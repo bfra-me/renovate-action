@@ -48,16 +48,16 @@ semantic-release really does execute, which makes a green `Release` check look l
 Call `generateNotes` directly, with the repo's real `.releaserc.yaml` and installed dependencies, against synthetic commits that _do_ warrant a release:
 
 ```js
-import fs from 'node:fs'
-import YAML from './node_modules/yaml/dist/index.js'
+import fs from "node:fs"
+import YAML from "./node_modules/yaml/dist/index.js"
 
-const rc = YAML.parse(fs.readFileSync('.releaserc.yaml', 'utf8'))
-const {generateNotes} = await import('@semantic-release/release-notes-generator')
+const rc = YAML.parse(fs.readFileSync(".releaserc.yaml", "utf8"))
+const {generateNotes} = await import("@semantic-release/release-notes-generator")
 
 const commits = [
-  {hash: 'a'.repeat(40), message: "fix(docker): install yq outside Containerbase's bin"},
-  {hash: 'b'.repeat(40), message: 'skip: merge (628f85a8) [skip release]'},
-  {hash: 'c'.repeat(40), message: 'chore(deps): update vitest'},
+  {hash: "a".repeat(40), message: "fix(docker): install yq outside Containerbase's bin"},
+  {hash: "b".repeat(40), message: "skip: merge (628f85a8) [skip release]"},
+  {hash: "c".repeat(40), message: "chore(deps): update vitest"},
 ]
 
 console.log(
@@ -67,9 +67,9 @@ console.log(
       commits,
       logger: {log() {}, error() {}},
       cwd: process.cwd(),
-      lastRelease: {version: '10.22.0', gitTag: '10.22.0'},
-      nextRelease: {version: '10.22.1', gitTag: '10.22.1'},
-      options: {repositoryUrl: 'https://github.com/bfra-me/renovate-action'},
+      lastRelease: {version: "10.22.0", gitTag: "10.22.0"},
+      nextRelease: {version: "10.22.1", gitTag: "10.22.1"},
+      options: {repositoryUrl: "https://github.com/bfra-me/renovate-action"},
     },
   ),
 )

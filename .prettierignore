@@ -1,0 +1,5 @@
+# Generated output and local artifacts. Prettier reads the root .gitignore, not nested ones.
+dist/
+.astro/
+.context/
+.worktrees/

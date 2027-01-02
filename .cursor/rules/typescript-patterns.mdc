@@ -62,7 +62,7 @@ actions:
 
       1. **Formatting**:
          - Follow the project's Prettier configuration
-         - Use ESLint with project rules
+         - Run `bun run lint` for Biome and Prettier checks
          - Maintain consistent naming conventions
 
       2. **Comments and Documentation**:
