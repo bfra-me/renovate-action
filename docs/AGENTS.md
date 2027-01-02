@@ -1,6 +1,6 @@
 # DOCS WORKSPACE
 
-Astro/Starlight documentation site. Separate pnpm workspace package.
+Astro/Starlight documentation site. Separate Bun workspace package.
 
 ## OVERVIEW
 
@@ -26,7 +26,7 @@ docs/
 | Add/edit docs | `src/content/docs/`                             | Markdown files become routes                     |
 | Site config   | `astro.config.mjs`                              | Base path, integrations                          |
 | Examples      | `public/examples/` + `src/content/docs/legacy/` | Config examples for users                        |
-| Build         | `pnpm --filter docs run build`                  | Or from root: `pnpm build` runs workspace builds |
+| Build         | `bun run --cwd docs build`                      | From root; `bun run build` runs workspace builds |
 
 ## CONVENTIONS
 
@@ -36,9 +36,11 @@ docs/
 
 ## COMMANDS
 
+Run from the repository root:
+
 ```bash
-pnpm --filter docs run dev       # Local dev server (localhost:4321)
-pnpm --filter docs run build     # Production build
-pnpm --filter docs run check     # Astro type checking
-pnpm --filter docs run preview   # Preview built site
+bun run --cwd docs dev       # Local dev server (localhost:4321)
+bun run --cwd docs build     # Production build
+bun run --cwd docs check     # Astro type checking
+bun run --cwd docs preview   # Preview built site
 ```

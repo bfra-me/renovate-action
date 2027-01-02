@@ -1,14 +1,10 @@
 ---
-# Dependency Review Action
-#
-# This Action will scan dependency manifest files that change as part of a Pull Request,
-# surfacing known-vulnerable versions of the packages declared or updated in the PR.
-# Once installed, if the workflow run is marked as required,
-# PRs introducing known-vulnerable packages will be blocked from merging.
-#
-# Source repository: https://github.com/actions/dependency-review-action
+# GitHub's dependency graph does not read bun.lock. Audit it directly on PRs and weekly.
 name: Dependency Review
-on: [pull_request]
+on:
+  pull_request:
+  schedule:
+    - cron: '23 4 * * 1'
 
 permissions:
   contents: read
@@ -20,5 +16,18 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Dependency Review
+        if: github.event_name == 'pull_request'
         uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - name: Audit Bun dependencies
+        shell: 'bash -Eeuo pipefail {0}'
+        run: |
+          bun audit --json --audit-level=high | jq -er '
+            [to_entries[] | .key as $package | .value[]
+              | "    \(.severity) \($package) \((.url // .id) | tostring | split("/") | last)"]
+            | "### Bun audit", "", (if length == 0 then "No advisories found." else .[] end)
+          ' >> "$GITHUB_STEP_SUMMARY"

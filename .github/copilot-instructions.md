@@ -6,7 +6,7 @@ Start here before any changes:
 2. `README.md`
 3. `action.yaml`
 4. `.github/workflows/main.yaml`
-5. `.github/workflows/fro-bot.yaml` and `.github/workflows/fro-bot-autoheal.yaml`
+5. `.github/workflows/fro-bot.yaml`
 
 ## What this repository is
 
@@ -14,12 +14,13 @@ This is a composite GitHub Action that runs self-hosted Renovate in Docker, usin
 
 ## Golden rules
 
-- Use `pnpm`, not npm/yarn.
+- Use the Bun version pinned by `packageManager` in the root `package.json`, not pnpm/npm/yarn. Node 24 remains the tooling runtime. The package managers installed in the Docker runtime (including pnpm) support downstream repositories; leave them alone.
+- Run tests with `bun run test` (Vitest). Never use `bun test`.
 - Keep ESM-only patterns. Do not introduce `require()` or `module.exports`.
 - Keep type safety strict. Do not use `any`, `@ts-ignore`, or `@ts-expect-error`.
 - Keep external workflow actions pinned to full commit SHAs.
 - Preserve security boundaries in config merging.
-- This repo uses `simple-git-hooks` + `lint-staged` via `postinstall`. Do not add or enforce `pre-push` hooks for agent workflows. Pre-push hooks can interfere with Renovate automation in downstream repositories.
+- This repo uses `simple-git-hooks` + `lint-staged` via `postinstall`. Set `SKIP_INSTALL_SIMPLE_GIT_HOOKS=1` when installing in a shared worktree. Do not add or enforce `pre-push` hooks for agent workflows. Pre-push hooks can interfere with Renovate automation in downstream repositories.
 
 ## High-risk areas
 
@@ -38,7 +39,7 @@ Must remain protected:
 
 ### 2) Dist drift
 
-If `src/` behavior changes and generated output should change, regenerate `dist/` with `pnpm build` and include the updated artifacts.
+If `src/` behavior changes and generated output should change, regenerate `dist/` with `bun run build-action` and include the updated artifacts.
 
 ### 3) Workflow safety
 
@@ -51,16 +52,16 @@ If `src/` behavior changes and generated output should change, regenerate `dist/
 Run these after changes:
 
 ```bash
-pnpm bootstrap
-pnpm build
-pnpm check
-pnpm test
+bun run bootstrap   # bun install
+bun run build       # workspace build (action bundle + docs)
+bun run check
+bun run test        # Vitest
 ```
 
 If workflow files changed, also validate YAML locally:
 
 ```bash
-node --input-type=module -e "import { load } from 'js-yaml'; import { readFileSync, existsSync } from 'node:fs'; for (const f of ['.github/workflows/main.yaml', '.github/workflows/renovate.yaml', '.github/workflows/fro-bot.yaml', '.github/workflows/fro-bot-autoheal.yaml', '.github/workflows/copilot-setup-steps.yaml']) { if (existsSync(f)) { load(readFileSync(f, 'utf8')); console.log(f + ': OK'); } }"
+node --input-type=module -e "import { load } from 'js-yaml'; import { readFileSync, existsSync } from 'node:fs'; for (const f of ['.github/workflows/main.yaml', '.github/workflows/renovate.yaml', '.github/workflows/fro-bot.yaml', '.github/workflows/copilot-setup-steps.yaml']) { if (existsSync(f)) { load(readFileSync(f, 'utf8')); console.log(f + ': OK'); } }"
 ```
 
 ## Copilot ↔ Fro Bot collaboration contract
@@ -135,10 +136,10 @@ gh issue create \
 - No new dependencies unless required
 
 ## Verification
-- pnpm bootstrap
-- pnpm build
-- pnpm check
-- pnpm test" \
+- bun run bootstrap
+- bun run build
+- bun run check
+- bun run test" \
   --assignee copilot
 ```
 
@@ -154,4 +155,4 @@ gh workflow run .github/workflows/fro-bot.yaml \
 
 - Keep conventional commit intent in commit messages.
 - Keep docs and workflow examples aligned with actual behavior.
-- Preserve existing runner/tooling conventions used in workflows (`pnpm bootstrap`, SHA pins, minimal permissions).
+- Preserve existing runner/tooling conventions used in workflows (`bun install --frozen-lockfile`, SHA pins, minimal permissions).

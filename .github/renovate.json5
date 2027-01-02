@@ -99,7 +99,7 @@
   ],
   platformAutomerge: true,
   postUpgradeTasks: {
-    commands: ['pnpm run bootstrap', 'pnpm run build', 'pnpm run fix'],
+    commands: ['bun run bootstrap', 'bun run build', 'bun run fix'],
     executionMode: 'branch',
   },
   rebaseWhen: 'behind-base-branch',
