@@ -20,7 +20,7 @@
 ## Upgrading from v10 to [v11](https://github.com/bfra-me/renovate-action/releases/tag/11.0.0)
 
 - Change `bfra-me/renovate-action@v10` to `bfra-me/renovate-action@v11` in your workflows.
-- Renovate moves from v44 to **v45**. Review the [Renovate 45.0.0 release notes](https://github.com/renovatebot/renovate/releases/tag/45.61.2) for changes that affect your configuration.
+- Renovate moves from v44 to **v45**. Review the [Renovate 45.0.0 release notes](https://github.com/renovatebot/renovate/releases/tag/45.0.0) for changes that affect your configuration.
 - The action's inputs and outputs are unchanged, and Renovate still runs in Docker.
 - With `cache: true`, v11 uses a new cache key for Renovate 45.
 
@@ -193,13 +193,13 @@ The action performs comprehensive validation of your global configuration:
 
 ```yaml
 # ❌ Invalid JSON syntax
-global-config-invalid: '{ "extends": ["config:recommended" }'  # Missing closing bracket
+global-config-invalid: '{ "extends": ["config:recommended" }' # Missing closing bracket
 
 # ❌ Not a JSON object
-global-config-array: '["config:recommended"]'  # Array instead of object
+global-config-array: '["config:recommended"]' # Array instead of object
 
 # ❌ Attempting to override protected fields
-global-config-protected: '{ "allowedCommands": ["npm audit"] }'  # Security violation
+global-config-protected: '{ "allowedCommands": ["npm audit"] }' # Security violation
 ```
 
 **Valid Configuration:**

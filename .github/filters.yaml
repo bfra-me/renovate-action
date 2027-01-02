@@ -1,8 +1,9 @@
 config: &config
   - .github/**
+  - .prettierignore
   - bunfig.toml
   - '*.ts'
-  - '**.json5?'
+  - '**/*.{json,json5}'
   - '**.md'
   - '**.yaml'
   - '**.yml'

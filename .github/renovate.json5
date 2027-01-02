@@ -8,7 +8,9 @@
       datasourceTemplate: 'github-releases',
       description: 'Update references to Renovate releases in README.md.',
       managerFilePatterns: ['/^(?:README|readme)\\.md$/'],
-      matchStrings: ['https://github\\.com/renovatebot/(?<depName>renovate)/releases/tag/(?<currentValue>[0-9\\.]+)'],
+      matchStrings: [
+        'href="https://github\\.com/renovatebot/(?<depName>renovate)/releases/tag/(?<currentValue>[0-9\\.]+)" title="Renovate release"',
+      ],
       packageNameTemplate: 'renovatebot/{{{depName}}}',
     },
   ],
@@ -84,7 +86,7 @@
       allowedVersions: '<5',
     },
     {
-      description: 'Block TypeScript v7 until typescript-eslint supports it; see https://github.com/typescript-eslint/typescript-eslint/issues/10940.',
+      description: 'Block TypeScript v7 until @astrojs/check supports it; its peer range is ^5.0.0 || ^6.0.0.',
       matchPackageNames: ['typescript'],
       allowedVersions: '<7',
     },

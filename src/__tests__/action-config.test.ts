@@ -124,7 +124,7 @@ test('allowedCommands rejects dangerous Ruby bundler commands', () => {
   const patterns = extractAllowedCommands()
   expect(isAllowed(patterns, 'bundle update ../../evil')).toBe(false)
   expect(isAllowed(patterns, 'bundle exec rubocop -A .; curl evil')).toBe(false)
-  expect(isAllowed(patterns, "bundle exec ruby -e 'system(\"curl evil\")'")).toBe(false)
+  expect(isAllowed(patterns, 'bundle exec ruby -e \'system("curl evil")\'')).toBe(false)
 })
 
 test('allowedCommands rejects Bundler package tokens starting with - or .', () => {
@@ -152,7 +152,9 @@ test('allowedCommands rejects obsolete .npmrc checkout commands', () => {
 test('allowedCommands permits only the exact Home Assistant add-on release bump command', () => {
   const patterns = extractAllowedCommands()
 
-  expect(isAllowed(patterns, '/bin/bash --noprofile --norc -- .github/scripts/renovate-bump-addon-releases.sh')).toBe(true)
+  expect(isAllowed(patterns, '/bin/bash --noprofile --norc -- .github/scripts/renovate-bump-addon-releases.sh')).toBe(
+    true,
+  )
 
   const rejectedCommands = [
     'bash --noprofile --norc -- .github/scripts/renovate-bump-addon-releases.sh',
@@ -335,7 +337,10 @@ test('global-config ignores globalExtends with a warning but keeps ordinary pres
   const cases = [
     [{...presets, globalExtends}, presets],
     [{force: {globalExtends, force: {globalExtends, ...presets}}}, {force: {force: presets}}],
-    [{repositories: [{...repository, globalExtends, force: {globalExtends}}]}, {repositories: [{...repository, force: {}}]}],
+    [
+      {repositories: [{...repository, globalExtends, force: {globalExtends}}]},
+      {repositories: [{...repository, force: {}}]},
+    ],
   ]
 
   for (const [input, expected] of cases) {
@@ -495,10 +500,7 @@ test('dependency review audits Bun dependencies on pull requests and weekly', ()
 test('CI filters define the action self-test, source and Docs build inputs', () => {
   const filters = readFilters()
 
-  expect(filters['action-self-test-changed']).toEqual([
-    'action.yaml',
-    'docker/**',
-  ])
+  expect(filters['action-self-test-changed']).toEqual(['action.yaml', 'docker/**'])
   expect(filters['docs-build-changed']).toEqual([
     'docs/**',
     'package.json',
@@ -523,7 +525,7 @@ test('self-test runs only for trusted default-branch pushes with action changes'
   const expectedCondition = [
     "github.repository_owner == 'bfra-me'",
     "github.event_name == 'push'",
-    "github.ref_name == github.event.repository.default_branch",
+    'github.ref_name == github.event.repository.default_branch',
     "needs.setup.outputs.action-self-test-changed == 'true'",
   ].join(' && ')
 
@@ -535,18 +537,101 @@ test('self-test runs only for trusted default-branch pushes with action changes'
   expect(inputs['renovate-app-private-key']).toBe('${{ secrets.APPLICATION_PRIVATE_KEY }}')
 })
 
-test('cache delete and save never run when caching is disabled, including on push', () => {
+function getActionStep(name: string): Record<string, unknown> {
   const steps = asSteps(asRecord(asRecord(load(actionYaml)).runs).steps)
-  const expectedCondition = [
-    '(success() || failure())',
-    "steps.configure.outputs.enable-cache == 'true'",
-    "(steps.renovate-cache.outputs.cache-hit != 'true' || github.event_name == 'push')",
-  ].join(' && ')
+  return asRecord(steps.find(step => step.name === name))
+}
 
-  for (const name of ['Finalize Renovate Cache', 'Save Renovate cache']) {
-    const step = steps.find(candidate => candidate.name === name)
-    expect(String(step?.['if']).replaceAll(/\s+/g, ' ').trim(), name).toBe(expectedCondition)
+function normalizedCondition(step: Record<string, unknown>): string {
+  return String(step['if']).replaceAll(/\s+/g, ' ').trim()
+}
+
+test('cache is restored whenever enabled, but only full default-branch runs write it', () => {
+  const finalize = getActionStep('Finalize Renovate Cache')
+
+  expect(normalizedCondition(getActionStep('Restore Renovate Cache'))).toBe(
+    "steps.configure.outputs.enable-cache == 'true'",
+  )
+  expect(normalizedCondition(finalize)).toBe(
+    [
+      '(success() || failure())',
+      "steps.configure.outputs.enable-cache == 'true'",
+      "steps.configure.outputs.dry-run == 'false'",
+      "!startsWith(github.event_name, 'pull_request')",
+      "(steps.renovate-cache.outputs.cache-hit != 'true' || github.event_name == 'push')",
+    ].join(' && '),
+  )
+  expect(finalize.id).toBe('finalize-cache')
+  expect(normalizedCondition(getActionStep('Save Renovate cache'))).toBe(
+    "(success() || failure()) && steps.finalize-cache.outputs.save == 'true'",
+  )
+})
+
+// Shadow every external command the step uses, and empty PATH so nothing real can run.
+const finalizeStubs = [
+  'PATH=/nonexistent',
+  'whoami() { echo runner; }',
+  'sudo() { echo "sudo $*"; }',
+  'gh() { echo "gh $*"; return "$GH_STATUS"; }',
+].join('\n')
+
+function runFinalize(env: Record<string, string>): {log: string[]; outputs: string} {
+  const step = getActionStep('Finalize Renovate Cache')
+  const script = `${finalizeStubs}\n${String(step.run).replaceAll('/tmp/renovate', '.')}`
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'finalize-'))
+  const outputPath = path.join(directory, 'output')
+
+  try {
+    fs.writeFileSync(outputPath, '')
+    const result = cp.spawnSync('bash', ['--noprofile', '--norc', '-Eeuo', 'pipefail', '-c', script], {
+      encoding: 'utf8',
+      env: {
+        PATH: process.env.PATH,
+        CACHE_KEY: 'renovate-cache-v1',
+        DEFAULT_BRANCH: 'trunk',
+        GH_REPO: 'owner/repo',
+        GH_STATUS: '0',
+        GITHUB_OUTPUT: outputPath,
+        GITHUB_REF: 'refs/heads/trunk',
+        ...env,
+      },
+    })
+    expect(result.status, result.stderr).toBe(0)
+
+    return {log: result.stdout.split('\n').filter(Boolean), outputs: fs.readFileSync(outputPath, 'utf8')}
+  } finally {
+    fs.rmSync(directory, {recursive: true, force: true})
   }
+}
+
+const chownCall = 'sudo chown -R runner .'
+const deleteCall = 'gh cache delete renovate-cache-v1 --ref refs/heads/trunk'
+
+test.each([
+  {cacheHit: '', ghStatus: '0', log: [chownCall]},
+  {cacheHit: 'false', ghStatus: '0', log: [chownCall]},
+  {cacheHit: 'true', ghStatus: '0', log: [chownCall, deleteCall]},
+  {cacheHit: 'true', ghStatus: '1', log: [chownCall, deleteCall, 'Could not delete cache for owner/repo']},
+])('cache finalize with cache-hit "$cacheHit" and gh status $ghStatus still saves', ({cacheHit, ghStatus, log}) => {
+  expect(runFinalize({CACHE_HIT: cacheHit, GH_STATUS: ghStatus})).toEqual({log, outputs: 'save=true\n'})
+})
+
+test.each(['refs/heads/main', 'refs/heads/Trunk', 'refs/tags/trunk', 'refs/pull/1/merge'])(
+  'cache finalize changes nothing on %s when the default branch is trunk',
+  ref => {
+    expect(runFinalize({CACHE_HIT: 'true', GITHUB_REF: ref})).toEqual({log: [], outputs: ''})
+  },
+)
+
+test('cache finalize receives expression values only through env', () => {
+  const step = getActionStep('Finalize Renovate Cache')
+
+  expect(step.env).toMatchObject({
+    CACHE_HIT: '${{ steps.renovate-cache.outputs.cache-hit }}',
+    CACHE_KEY: '${{ steps.configure.outputs.cache-key }}',
+    DEFAULT_BRANCH: '${{ github.event.repository.default_branch }}',
+  })
+  expect(step.run).not.toContain('${{')
 })
 
 test('check does not build the root workspace or preview Docs', () => {
