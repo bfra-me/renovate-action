@@ -17,13 +17,12 @@
   This action runs a self-hosted Renovate bot to keep your dependencies up-to-date.
 </p>
 
-## Notes for [v9](https://github.com/bfra-me/renovate-action/releases/tag/9.0.0)
+## Upgrading from v10 to [v11](https://github.com/bfra-me/renovate-action/releases/tag/11.0.0)
 
-- Renovate upgraded to **v43**.
-- Docker-backed execution remained active in v9.
-- Docker execution was marked deprecated with removal planned for v10; that removal did not occur. v10 still runs Renovate in Docker, and `container` is the only supported `execution-mode`.
-- Action-level template/branding inputs removed.
-- Analytics features removed.
+- Change `bfra-me/renovate-action@v10` to `bfra-me/renovate-action@v11` in your workflows.
+- Renovate moves from v44 to **v45**. Review the [Renovate 45.0.0 release notes](https://github.com/renovatebot/renovate/releases/tag/45.61.2) for changes that affect your configuration.
+- The action's inputs and outputs are unchanged, and Renovate still runs in Docker.
+- With `cache: true`, v11 uses a new cache key for Renovate 45.
 
 ## Usage
 
@@ -35,12 +34,6 @@ Include the following workflow in your repository:
 name: Renovate
 
 on:
-  push:
-    branches:
-      - main
-      # Remove this filter if Renovate is configured to automerge via PR
-      - "renovate/**"
-  pull_request:
   workflow_dispatch:
   schedule:
     - cron: "0 */6 * * *" # Run every 6 hours
@@ -49,9 +42,8 @@ jobs:
   renovate:
     runs-on: ubuntu-latest
     steps:
-      - uses: bfra-me/renovate-action@v10
+      - uses: bfra-me/renovate-action@v11
         with:
-          dry-run: ${{ github.event_name == 'pull_request' }}
           renovate-app-id: ${{ secrets.APPLICATION_ID }}
           renovate-app-private-key: ${{ secrets.APPLICATION_PRIVATE_KEY }}
 ```
@@ -64,7 +56,7 @@ jobs:
 | `autodiscover-filter` | Filter repositories to autodiscover | No | `[]` |
 | `branch` | Run Renovate on this branch | No |  |
 | `cache` | Enable the Renovate cache | No | `false` |
-| `dry-run` | Perform a dry run by logging messages instead of creating/updating/deleting branches and PRs | No | `false` |
+| `dry-run` | Run in `extract` mode without creating branches or pull requests | No | `false` |
 | `execution-mode` | Only `container` is supported; other values warn and fall back to `container` | No | `container` |
 | `global-config` | Additional Renovate configuration merged with base config while preserving security boundaries | No | `{}` |
 | `log-level` | Set the log level | No | `info` |
@@ -79,13 +71,13 @@ The `global-config` input allows you to provide additional Renovate configuratio
 #### Basic Usage
 
 ```yaml
-- uses: bfra-me/renovate-action@v10
+- uses: bfra-me/renovate-action@v11
   with:
     renovate-app-id: ${{ secrets.APPLICATION_ID }}
     renovate-app-private-key: ${{ secrets.APPLICATION_PRIVATE_KEY }}
     global-config: |
       {
-        "extends": ["config:base"],
+        "extends": ["config:recommended"],
         "prHourlyLimit": 2,
         "timezone": "America/New_York"
       }
@@ -108,7 +100,7 @@ Your configuration is deeply merged with the base configuration. This means:
 global-config: |
   {
     "onboardingConfig": {
-      "extends": ["config:base", "group:allNonMajor"],
+      "extends": ["config:recommended", "group:allNonMajor"],
       "schedule": ["before 5am on Monday"],
       "labels": ["dependencies", "renovate"]
     }
@@ -132,7 +124,6 @@ global-config: |
 ```yaml
 global-config: |
   {
-    "automerge": true,
     "automergeType": "pr",
     "automergeStrategy": "squash",
     "packageRules": [
@@ -202,10 +193,10 @@ The action performs comprehensive validation of your global configuration:
 
 ```yaml
 # ❌ Invalid JSON syntax
-global-config-invalid: '{ "extends": ["config:base" }'  # Missing closing bracket
+global-config-invalid: '{ "extends": ["config:recommended" }'  # Missing closing bracket
 
 # ❌ Not a JSON object
-global-config-array: '["config:base"]'  # Array instead of object
+global-config-array: '["config:recommended"]'  # Array instead of object
 
 # ❌ Attempting to override protected fields
 global-config-protected: '{ "allowedCommands": ["npm audit"] }'  # Security violation
@@ -217,7 +208,7 @@ global-config-protected: '{ "allowedCommands": ["npm audit"] }'  # Security viol
 # ✅ Valid JSON object with proper syntax
 global-config: |
   {
-    "extends": ["config:base"],
+    "extends": ["config:recommended"],
     "labels": ["dependencies"],
     "commitMessagePrefix": "chore(deps): "
   }
@@ -245,12 +236,12 @@ global-config: |
 
 #### Advanced Usage
 
-**Multi-line JSON with Comments (using YAML folded scalar):**
+**Multi-line JSON in a YAML literal block:**
 
 ```yaml
 global-config: |
   {
-    "extends": ["config:base"],
+    "extends": ["config:recommended"],
     "packageRules": [
       {
         "matchManagers": ["npm"],
@@ -265,14 +256,13 @@ global-config: |
 **Environment-specific Configuration:**
 
 ```yaml
-- uses: bfra-me/renovate-action@v10
+- uses: bfra-me/renovate-action@v11
   with:
     renovate-app-id: ${{ secrets.APPLICATION_ID }}
     renovate-app-private-key: ${{ secrets.APPLICATION_PRIVATE_KEY }}
     global-config: |
       {
-        "schedule": ${{ github.ref == 'refs/heads/main' && '["at any time"]' || '["after 10pm every weekday"]' }},
-        "automerge": ${{ github.ref == 'refs/heads/main' && 'false' || 'true' }}
+        "schedule": ${{ github.ref_name == github.event.repository.default_branch && '["at any time"]' || '["after 10pm every weekday"]' }}
       }
 ```
 

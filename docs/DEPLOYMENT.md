@@ -20,4 +20,4 @@ bun run --cwd docs build
 ## Notes
 
 - This site no longer hosts analytics dashboards.
-- See the [current Usage guide](src/content/docs/guides/usage.md) for v10 usage and Docker execution context.
+- See the [current Usage guide](src/content/docs/guides/usage.md) for v11 usage and Docker execution context.
