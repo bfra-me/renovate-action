@@ -96,5 +96,5 @@ bun run --cwd docs <script>     # Docs workspace script, from root
 - `src/` TypeScript is scaffold code (wait utility from GitHub Action template). The actual action logic is entirely in `action.yaml` shell steps and `docker/entrypoint.sh`.
 - Renovate runs in Docker. `container` is the only supported `execution-mode`; other values warn and fall back to it.
 - The `release` job uses a dedicated `release` branch — it merges `main` into `release`, runs semantic-release there, then pushes the major version branch.
-- Cache system: When enabled, refresh `renovate-cache-v{MAJOR}` on pushes and cache misses.
+- Cache key: `renovate-cache-v{MAJOR}` uses the Renovate major version, not the action version.
 - The action wraps `renovatebot/github-action` — it doesn't run Renovate directly.
