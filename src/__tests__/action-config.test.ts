@@ -368,6 +368,17 @@ test('invalid global-config warns and falls back to the base config', () => {
   }
 })
 
+test('Renovate runtime env sets the Dependency Dashboard footer with the nested option', () => {
+  const action = asRecord(load(actionYaml))
+  const envs = asSteps(asRecord(action.runs).steps).map(step => asRecord(step.env ?? {}))
+  const env = asRecord(envs.find(candidate => 'RENOVATE_CONFIG' in candidate))
+
+  expect(env).not.toHaveProperty('RENOVATE_DEPENDENCY_DASHBOARD_FOOTER')
+  expect(JSON.parse(String(env.RENOVATE_DEPENDENCY_DASHBOARD))).toEqual({
+    footer: '\n- [ ] <!-- manual job -->Check here to trigger a Renovate run on this repository\n',
+  })
+})
+
 test('pinned Renovate version includes the stability-days fix', () => {
   expect(compareSemver(extractRenovateVersion(), '43.234.1')).toBeGreaterThanOrEqual(0)
 })
