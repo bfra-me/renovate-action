@@ -5,8 +5,8 @@
     "target": "ESNext",
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    "types": ["node"],
     "noEmit": true
   },
-  "references": [{"path": "./docs"}, {"path": "./tsconfig.eslint.json"}],
-  "files": []
+  "include": ["src", "*.ts"]
 }

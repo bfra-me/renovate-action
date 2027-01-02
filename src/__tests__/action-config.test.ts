@@ -20,7 +20,7 @@ const filtersYaml = fs.readFileSync(filtersPath, 'utf8')
 function extractBaseConfig(): string {
   const match = /        zzglobal_config: \|-\n([\s\S]*?)^      run: \|/m.exec(actionYaml)
 
-  if (!match) {
+  if (!match?.[1]) {
     throw new Error('Could not extract base global config')
   }
 
@@ -172,7 +172,7 @@ test('allowedCommands permits only the exact Home Assistant add-on release bump 
 function extractRenovateVersion(): string {
   const match = /RENOVATE_VERSION:\s*([0-9]+\.[0-9]+\.[0-9]+)/.exec(actionYaml)
 
-  if (!match) {
+  if (!match?.[1]) {
     throw new Error('Could not extract Renovate version')
   }
 

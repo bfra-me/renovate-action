@@ -22,5 +22,7 @@ declare module 'esbuild-plugin-license' {
     thirdParty?: ThirdPartyOptions
   }
 
-  export default function esbuildPluginLicense(options?: EsbuildPluginLicenseOptions): unknown
+  export default function esbuildPluginLicense(
+    options?: EsbuildPluginLicenseOptions,
+  ): NonNullable<import('tsup').Options['esbuildPlugins']>[number]
 }
