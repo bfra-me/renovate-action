@@ -27,7 +27,9 @@ on:
         description: >-
           Custom prompt for the Fro Bot agent. When non-empty, this prompt is
           used verbatim regardless of `mode` (this is the path used by the
-          release-notes-narrative automation). Required when `mode=review`.
+          release-notes-narrative automation). With `mode=autoheal` (the
+          default) its changes are delivered as a pull request; with
+          `mode=review` no code is delivered. Required when `mode=review`.
           Ignored only when empty AND `mode=autoheal` (then the autoheal env
           prompt is used).
         required: false
