@@ -324,7 +324,7 @@ runs:
       if: |
         (success() || failure()) &&
         steps.configure.outputs.enable-cache == 'true' &&
-        steps.renovate-cache.outputs.cache-hit != 'true' || github.event_name == 'push'
+        (steps.renovate-cache.outputs.cache-hit != 'true' || github.event_name == 'push')
       env:
         GH_REPO: ${{ github.event.repository.full_name }}
         GH_TOKEN: ${{ steps.get-renovate-app.outputs.token }}
@@ -342,7 +342,7 @@ runs:
       if: |
         (success() || failure()) &&
         steps.configure.outputs.enable-cache == 'true' &&
-        steps.renovate-cache.outputs.cache-hit != 'true' || github.event_name == 'push'
+        (steps.renovate-cache.outputs.cache-hit != 'true' || github.event_name == 'push')
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         enableCrossOsArchive: true
