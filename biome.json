@@ -1,0 +1,44 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": {"enabled": true, "clientKind": "git", "useIgnoreFile": true},
+  "files": {
+    "includes": [
+      "**",
+      "!**/dist",
+      "!**/.astro",
+      "!**/.context",
+      "!**/.cache",
+      "!**/.worktrees",
+      "!**/node_modules",
+      "!**/*.svg"
+    ]
+  },
+  "formatter": {"enabled": false},
+  "assist": {"enabled": false},
+  "yaml": {"linter": {"enabled": true}},
+  "markdown": {"linter": {"enabled": true}},
+  "linter": {
+    "rules": {
+      "nursery": {
+        "noFloatingPromises": "error",
+        "noDuplicateMapKeys": "error",
+        "useConsistentHeadingLevel": "error",
+        "useFencedCodeLanguage": "warn"
+      },
+      "suspicious": {
+        "noFocusedTests": "error"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["src/__tests__/action-config.test.ts"],
+      "linter": {
+        "rules": {
+          "complexity": {"noAdjacentSpacesInRegex": "off"},
+          "suspicious": {"noTemplateCurlyInString": "off"}
+        }
+      }
+    }
+  ]
+}
