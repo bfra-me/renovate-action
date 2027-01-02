@@ -320,29 +320,35 @@ runs:
         renovate-version: ${{ steps.configure.outputs.renovate-version }}
         token: ${{ steps.get-renovate-app.outputs.token }}
 
+    # Only full runs on the default branch own the cache. pull_request_target reports the base ref, so exclude PR events.
+    # The ref is matched in Bash because expression `==` ignores case.
     - name: Finalize Renovate Cache
+      id: finalize-cache
       if: |
         (success() || failure()) &&
         steps.configure.outputs.enable-cache == 'true' &&
+        steps.configure.outputs.dry-run == 'false' &&
+        !startsWith(github.event_name, 'pull_request') &&
         (steps.renovate-cache.outputs.cache-hit != 'true' || github.event_name == 'push')
       env:
+        CACHE_HIT: ${{ steps.renovate-cache.outputs.cache-hit }}
+        CACHE_KEY: ${{ steps.configure.outputs.cache-key }}
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         GH_REPO: ${{ github.event.repository.full_name }}
         GH_TOKEN: ${{ steps.get-renovate-app.outputs.token }}
       run: |
+        [ "$GITHUB_REF" = "refs/heads/$DEFAULT_BRANCH" ] || exit 0
+        echo 'save=true' >> "$GITHUB_OUTPUT"
+
         [ -d /tmp/renovate ] && sudo chown -R $(whoami) /tmp/renovate
 
-        if gh api -X DELETE /repos/{owner}/{repo}/actions/caches?key=${{ steps.configure.outputs.cache-key }}; then
-          echo "Successfully deleted cache for $GH_REPO"
-        else
-          echo "Could not delete cache for $GH_REPO"
+        if [ "$CACHE_HIT" = 'true' ]; then
+          gh cache delete "$CACHE_KEY" --ref "$GITHUB_REF" || echo "Could not delete cache for $GH_REPO"
         fi
       shell: 'bash -Eeuo pipefail {0}'
 
     - name: Save Renovate cache
-      if: |
-        (success() || failure()) &&
-        steps.configure.outputs.enable-cache == 'true' &&
-        (steps.renovate-cache.outputs.cache-hit != 'true' || github.event_name == 'push')
+      if: (success() || failure()) && steps.finalize-cache.outputs.save == 'true'
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         enableCrossOsArchive: true
