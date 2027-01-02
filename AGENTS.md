@@ -47,7 +47,8 @@ Composite GitHub Action that runs self-hosted Renovate in Docker with GitHub App
 ## CONVENTIONS
 
 - **Package manager**: Bun, pinned by `packageManager` in `package.json`. Never pnpm/npm/yarn for repo tooling. The pnpm and Yarn installed by `docker/entrypoint.sh` are downstream Renovate support, not repo tooling.
-- **Node.js**: Node 24 remains the tooling runtime (ESLint, Vitest, tsup, semantic-release).
+- **Node.js**: Node 24 remains the tooling runtime (Vitest, tsup, semantic-release).
+- **Checks**: Biome lints, Prettier formats, and `tsc` type-checks. `lint-staged` checks only staged files.
 - **Testing**: `bun run test` (Vitest). Never `bun test`, which runs Bun's own test runner.
 - **ESM-only**: No `require()` or `module.exports`.
 - **Action pins**: External workflow actions pinned to **full commit SHAs** with version comment.
@@ -85,9 +86,9 @@ bun run build-action            # Action bundle only (tsup)
 bun run check                   # Type-check + lint + docs check
 bun run test                    # Vitest (not `bun test`)
 bun run dev                     # tsup watch mode
-bun run fix                     # eslint --fix
+bun run fix                     # Biome lint fixes + Prettier write
 bun run check-types             # tsc --noEmit
-bun run lint                    # eslint
+bun run lint                    # Biome lint + Prettier check
 bun run --cwd docs <script>     # Docs workspace script, from root
 ```
 

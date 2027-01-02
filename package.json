@@ -32,18 +32,20 @@
     "check-docs": "bun run --cwd docs check",
     "check-types": "tsc --noEmit",
     "dev": "tsup --watch",
-    "fix": "eslint --fix",
+    "fix": "biome lint --write . && prettier --write .",
     "postinstall": "simple-git-hooks",
-    "lint": "eslint",
+    "lint": "biome lint . && prettier --check .",
     "test": "vitest run"
   },
   "simple-git-hooks": {
     "pre-commit": "bun run lint-staged"
   },
   "lint-staged": {
-    "*.{ts,js,jsx,tsx,css,md,json,yaml,yml}": [
-      "bun run fix"
-    ]
+    "*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,css,json,jsonc,yaml,yml,md}": [
+      "biome lint --write --no-errors-on-unmatched --files-ignore-unknown=true",
+      "prettier --write --ignore-unknown"
+    ],
+    "*.{mdx,json5}": "prettier --write --ignore-unknown"
   },
   "prettier": "@bfra.me/prettier-config/120-proof",
   "overrides": {
@@ -55,21 +57,15 @@
     "@actions/core": "3.0.1"
   },
   "devDependencies": {
-    "@bfra.me/eslint-config": "0.54.1",
     "@bfra.me/prettier-config": "0.16.14",
     "@bfra.me/tsconfig": "0.13.2",
+    "@biomejs/biome": "2.6.12",
     "@semantic-release/changelog": "7.0.0",
     "@semantic-release/git": "11.0.1",
     "@types/js-yaml": "4.0.9",
     "@types/node": "24.19.5",
-    "@vitest/eslint-plugin": "1.6.30",
     "conventional-changelog-conventionalcommits": "10.4.3",
     "esbuild-plugin-license": "1.2.3",
-    "eslint": "10.17.0",
-    "eslint-config-prettier": "10.2.0",
-    "eslint-plugin-node-dependencies": "2.4.0",
-    "eslint-plugin-prettier": "5.5.7",
-    "jiti": "2.7.0",
     "js-yaml": "4.3.3",
     "lint-staged": "17.7.1",
     "prettier": "3.10.3",
@@ -87,7 +83,6 @@
   "trustedDependencies": [
     "esbuild",
     "sharp",
-    "simple-git-hooks",
-    "unrs-resolver"
+    "simple-git-hooks"
   ]
 }
