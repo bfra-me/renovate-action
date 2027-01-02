@@ -26,7 +26,12 @@
         "useFencedCodeLanguage": "warn"
       },
       "suspicious": {
-        "noFocusedTests": "error"
+        "noExplicitAny": "error",
+        "noFocusedTests": "error",
+        "noTsIgnore": {"level": "error", "fix": "none"}
+      },
+      "style": {
+        "noCommonJs": "error"
       }
     }
   },
