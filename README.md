@@ -56,7 +56,7 @@ jobs:
 | `autodiscover-filter` | Filter repositories to autodiscover | No | `[]` |
 | `branch` | Run Renovate on this branch | No |  |
 | `cache` | Enable the Renovate cache | No | `false` |
-| `dry-run` | Extract dependencies without looking up updates or creating branches and PRs | No | `false` |
+| `dry-run` | Run in `extract` mode without creating branches or pull requests | No | `false` |
 | `execution-mode` | Only `container` is supported; other values warn and fall back to `container` | No | `container` |
 | `global-config` | Additional Renovate configuration merged with base config while preserving security boundaries | No | `{}` |
 | `log-level` | Set the log level | No | `info` |
@@ -262,8 +262,7 @@ global-config: |
     renovate-app-private-key: ${{ secrets.APPLICATION_PRIVATE_KEY }}
     global-config: |
       {
-        "schedule": ${{ github.ref == 'refs/heads/main' && '["at any time"]' || '["after 10pm every weekday"]' }},
-        "automerge": ${{ github.ref == 'refs/heads/main' && 'false' || 'true' }}
+        "schedule": ${{ github.ref_name == github.event.repository.default_branch && '["at any time"]' || '["after 10pm every weekday"]' }}
       }
 ```
 

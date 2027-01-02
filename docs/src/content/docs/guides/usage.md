@@ -47,7 +47,7 @@ For a full input description, see [`action.yaml`](https://github.com/bfra-me/ren
 
 ## Dry runs
 
-`dry-run: true` sets Renovate's dry-run mode to `extract`. Renovate extracts the dependencies from the repository and stops there. It does not look up updates, so the log does not show which branches or pull requests a normal run would create.
+`dry-run: true` sets Renovate's dry-run mode to `extract`. By default, Renovate stops after extracting dependencies. If you set `branch` or configure `baseBranchPatterns`, Renovate can also look up updates. Neither path creates branches or pull requests. Do not rely on the log for a full preview of a normal run.
 
 ## GitHub App inputs
 
