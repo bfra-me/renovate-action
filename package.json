@@ -21,12 +21,15 @@
   "author": "Marcus R. Brown <git@mrbro.dev>",
   "type": "module",
   "main": "dist/index.js",
+  "workspaces": [
+    "docs"
+  ],
   "scripts": {
-    "bootstrap": "pnpm install --prefer-offline --loglevel warn",
-    "build": "tsup && pnpm -r --stream run build",
+    "bootstrap": "bun install",
+    "build": "bun run build-action && bun run --cwd docs build",
     "build-action": "tsup",
-    "check": "pnpm run check-types && pnpm run lint && pnpm run check-docs",
-    "check-docs": "pnpm --filter docs run check",
+    "check": "bun run check-types && bun run lint && bun run check-docs",
+    "check-docs": "bun run --cwd docs check",
     "check-types": "tsc --noEmit",
     "dev": "tsup --watch",
     "fix": "eslint --fix",
@@ -35,14 +38,19 @@
     "test": "vitest run"
   },
   "simple-git-hooks": {
-    "pre-commit": "pnpm exec lint-staged"
+    "pre-commit": "bun run lint-staged"
   },
   "lint-staged": {
     "*.{ts,js,jsx,tsx,css,md,json,yaml,yml}": [
-      "pnpm run fix"
+      "bun run fix"
     ]
   },
   "prettier": "@bfra.me/prettier-config/120-proof",
+  "overrides": {
+    "conventional-changelog-writer": "^9.2.1",
+    "css-select@<7.0.0": "^7.0.0",
+    "esbuild@>=0.17.0 <0.28.1": ">=0.28.1"
+  },
   "dependencies": {
     "@actions/core": "3.0.1"
   },
@@ -71,8 +79,14 @@
     "typescript": "6.0.3",
     "vitest": "4.1.12"
   },
-  "packageManager": "pnpm@11.29.1",
+  "packageManager": "bun@1.5.0",
   "engines": {
     "node": "24.24.0"
-  }
+  },
+  "trustedDependencies": [
+    "esbuild",
+    "sharp",
+    "simple-git-hooks",
+    "unrs-resolver"
+  ]
 }

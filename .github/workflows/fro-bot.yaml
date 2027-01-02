@@ -192,7 +192,7 @@ env:
        b. Read the failing check logs to diagnose the root cause.
        c. Fix the issue (type errors, lint failures, test regressions, build
           breaks, or dist/ inconsistencies).
-       d. If src/ was changed, run pnpm build to regenerate dist/.
+       d. If src/ was changed, run bun run build to regenerate dist/.
        e. Commit with a clear message and push to the non-default PR branch.
        f. Comment on the PR explaining what failed and what was fixed.
        g. Never modify .github/workflows/ or this prompt while repairing an
@@ -213,10 +213,10 @@ env:
     3. CODE QUALITY & REPO HYGIENE
        This category is primarily report-only. Focus on things only a
        code-aware agent can catch:
-       - Run pnpm build and verify dist/ is consistent. If src/ files were
+       - Run bun run build and verify dist/ is consistent. If src/ files were
          modified but dist/ was not rebuilt, flag it.
-       - Run pnpm test and verify all tests pass.
-       - Run pnpm check (type-checking plus linting) and report failures.
+       - Run bun run test and verify all tests pass.
+       - Run bun run check (type-checking plus linting) and report failures.
        - Verify action.yaml is well-formed: allowedCommands patterns are valid
          regex, protected fields cannot be overridden by user config, and
          template variable substitution works correctly.
@@ -236,10 +236,10 @@ env:
        when they are small, safe, and clearly reversible.
 
     4. DEVELOPER EXPERIENCE
-       Ensure consistent linting, formatting, and static analysis. Run pnpm
-       lint and pnpm check-types if not already covered by category 3. Fix
+       Ensure consistent linting, formatting, and static analysis. Run bun run
+       lint and bun run check-types if not already covered by category 3. Fix
        failures and convention violations only through a PR, never directly
-       on the default branch. If src/ changes are needed, run pnpm build and
+       on the default branch. If src/ changes are needed, run bun run build and
        include rebuilt dist/ in the same PR. Group related fixes and use a
        clear conventional-commit title such as
        chore(lint): apply auto-fixes from autohealing run.
@@ -295,8 +295,9 @@ env:
     PROJECT CONVENTIONS
     - TypeScript strict mode: no any, @ts-ignore, or @ts-expect-error.
     - Pure ESM only: no require() or module.exports.
-    - Package manager: pnpm, not npm or yarn.
-    - Build: pnpm bootstrap, pnpm build, pnpm check, and pnpm test as relevant.
+    - Package manager: Bun, not npm, pnpm, or yarn.
+    - Build: bun run bootstrap, bun run build, bun run check, and
+      bun run test (not bun test) as relevant.
     - YAML extension: .yaml, not .yml.
     - Actions pinned to full commit SHA with version tag comment.
     - dist/ must be rebuilt when src/ changes.
@@ -435,17 +436,16 @@ jobs:
             }}
           token: ${{ secrets.FRO_BOT_PAT }}
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
 
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          cache: pnpm
           node-version-file: package.json
 
       - name: Install dependencies
-        run: pnpm install
+        run: test -f bun.lock && bun install --frozen-lockfile
 
       - name: Run Fro Bot
         uses: fro-bot/agent@fb353148f0813225814f198804cf295cda4a1d3f # v0.174.0

@@ -1,0 +1,5 @@
+[install]
+exact = true
+linker = "hoisted"
+# One day, in seconds.
+minimumReleaseAge = 86400

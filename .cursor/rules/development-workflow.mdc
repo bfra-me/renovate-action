@@ -22,13 +22,13 @@ actions:
       ## Project Setup
 
       1. Clone the repository
-      2. Install dependencies with pnpm:
+      2. Install dependencies with Bun:
          ```bash
-         pnpm bootstrap
+         bun run bootstrap
          ```
       3. Build the project:
          ```bash
-         pnpm build
+         bun run build
          ```
 
       ## Source Files
@@ -43,7 +43,7 @@ actions:
 
       ```bash
       # Run tests
-      pnpm test
+      bun run test
       ```
 
       The main test file is [src/__tests__/main.test.ts](mdc:src/__tests__/main.test.ts).
@@ -54,7 +54,7 @@ actions:
 
       To build the project:
       ```bash
-      pnpm build
+      bun run build
       ```
 
       The build process:

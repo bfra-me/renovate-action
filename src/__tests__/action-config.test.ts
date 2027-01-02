@@ -13,8 +13,7 @@ const readmePath = path.join(__dirname, '..', '..', 'README.md')
 const readme = fs.readFileSync(readmePath, 'utf8')
 const packageJsonPath = path.join(__dirname, '..', '..', 'package.json')
 const packageJson = fs.readFileSync(packageJsonPath, 'utf8')
-const workflowPath = path.join(__dirname, '..', '..', '.github', 'workflows', 'main.yaml')
-const workflowYaml = fs.readFileSync(workflowPath, 'utf8')
+const workflowsDir = path.join(__dirname, '..', '..', '.github', 'workflows')
 const filtersPath = path.join(__dirname, '..', '..', '.github', 'filters.yaml')
 const filtersYaml = fs.readFileSync(filtersPath, 'utf8')
 
@@ -44,16 +43,15 @@ function asSteps(value: unknown): Array<Record<string, unknown>> {
   return value.map(asRecord)
 }
 
-function readWorkflow(): Record<string, unknown> {
-  return asRecord(load(workflowYaml))
+function readWorkflow(name = 'main'): Record<string, unknown> {
+  return asRecord(load(fs.readFileSync(path.join(workflowsDir, `${name}.yaml`), 'utf8')))
 }
 
 function readFilters(): Record<string, unknown> {
   return asRecord(load(filtersYaml))
 }
 
-function getJob(name: string): Record<string, unknown> {
-  const workflow = readWorkflow()
+function getJob(name: string, workflow = readWorkflow()): Record<string, unknown> {
   const jobs = asRecord(workflow.jobs)
   return asRecord(jobs[name])
 }
@@ -397,10 +395,13 @@ test('Docker analytics snippets never interpolate shell values into JS source', 
 })
 
 test('package scripts keep the full workspace build separate from the action build', () => {
-  const scripts = asRecord(asRecord(JSON.parse(packageJson)).scripts)
+  const manifest = asRecord(JSON.parse(packageJson))
+  const scripts = asRecord(manifest.scripts)
 
+  expect(manifest.packageManager).toMatch(/^bun@\d+\.\d+\.\d+$/)
   expect(scripts['build-action']).toBe('tsup')
-  expect(scripts.build).toBe('tsup && pnpm -r --stream run build')
+  expect(scripts.build).toBe('bun run build-action && bun run --cwd docs build')
+  expect(scripts.test).toBe('vitest run')
 })
 
 test('setup keeps Node and filter outputs without bootstrapping dependencies', () => {
@@ -418,10 +419,69 @@ test('setup keeps Node and filter outputs without bootstrapping dependencies', (
   )
   expect(outputs['docs-build-changed']).toBe("${{ contains(steps.filter.outputs.changes, 'docs-build-changed') }}")
   expect(outputs['src-changed']).toBe("${{ contains(steps.filter.outputs.changes, 'src-changed') }}")
-  expect(steps.some(step => step.run === 'pnpm bootstrap')).toBe(false)
+  expect(steps.some(step => String(step.run ?? '').includes('bun install'))).toBe(false)
+  expect(steps.some(step => String(step.uses ?? '').startsWith('oven-sh/setup-bun@'))).toBe(false)
 })
 
-test('CI filters define the action self-test and Docs build inputs exactly', () => {
+test('CI jobs install with Bun and keep the Node version from setup', () => {
+  const jobs = {
+    check: 'bun run check',
+    test: 'bun run test',
+    build: 'bun run build-action',
+    'build-docs': 'bun run preview',
+    release: 'bun run semantic-release',
+  }
+
+  for (const [name, command] of Object.entries(jobs)) {
+    const steps = asSteps(getJob(name).steps)
+    const uses = steps.map(step => String(step.uses ?? ''))
+    const runs = steps.map(step => String(step.run ?? ''))
+    const setupNode = steps.find(step => String(step.uses).startsWith('actions/setup-node@'))
+
+    expect(uses, name).toContainEqual(expect.stringMatching(/^oven-sh\/setup-bun@[0-9a-f]{40}$/))
+    expect(setupNode?.['with'], name).toMatchObject({'node-version': '${{ needs.setup.outputs.node-version }}'})
+    expect(setupNode?.['with'], name).not.toHaveProperty('cache')
+    expect(runs, name).toContain('test -f bun.lock && bun install --frozen-lockfile')
+    expect(runs, name).toContainEqual(expect.stringContaining(command))
+  }
+})
+
+test.each(['fro-bot', 'copilot-setup-steps'])('%s agent job installs with Bun like CI', name => {
+  const steps = asSteps(getJob(name, readWorkflow(name)).steps)
+  const setupNode = steps.find(step => String(step.uses).startsWith('actions/setup-node@'))
+
+  expect(steps.map(step => String(step.uses ?? ''))).toContainEqual(
+    expect.stringMatching(/^oven-sh\/setup-bun@[0-9a-f]{40}$/),
+  )
+  expect(setupNode?.['with']).not.toHaveProperty('cache')
+  expect(steps.map(step => step.run)).toContain('test -f bun.lock && bun install --frozen-lockfile')
+})
+
+test('dependency review audits Bun dependencies on pull requests and weekly', () => {
+  const workflow = readWorkflow('dependency-review')
+  const triggers = asRecord(workflow.on)
+  const job = getJob('dependency-review', workflow)
+  const steps = asSteps(job.steps)
+  const review = steps.find(step => String(step.uses).startsWith('actions/dependency-review-action@'))
+  const auditIndex = steps.findIndex(step => step.name === 'Audit Bun dependencies')
+  const audit = asRecord(steps[auditIndex])
+  const setupBunIndex = steps.findIndex(step => String(step.uses).startsWith('oven-sh/setup-bun@'))
+
+  expect(triggers).toHaveProperty('pull_request')
+  expect(asSteps(triggers.schedule).map(entry => entry.cron)).toContainEqual(
+    expect.stringMatching(/^\d+ \d+ \* \* (?:[0-7]|sun|mon|tue|wed|thu|fri|sat)$/i),
+  )
+  expect(review?.['if']).toContain("github.event_name == 'pull_request'")
+  expect(job['if']).toBeUndefined()
+  expect(audit['if']).toBeUndefined()
+  expect(setupBunIndex).toBeGreaterThanOrEqual(0)
+  expect(setupBunIndex).toBeLessThan(auditIndex)
+  expect(audit.shell).toContain('pipefail')
+  expect(audit.run).toContain('bun audit --json --audit-level=high')
+  expect(audit.run).toContain('GITHUB_STEP_SUMMARY')
+})
+
+test('CI filters define the action self-test, source and Docs build inputs', () => {
   const filters = readFilters()
 
   expect(filters['action-self-test-changed']).toEqual([
@@ -431,11 +491,12 @@ test('CI filters define the action self-test and Docs build inputs exactly', () 
   expect(filters['docs-build-changed']).toEqual([
     'docs/**',
     'package.json',
-    'pnpm-lock.yaml',
-    'pnpm-workspace.yaml',
+    'bun.lock',
+    'bunfig.toml',
     '.github/workflows/main.yaml',
     '.github/filters.yaml',
   ])
+  expect(filters['src-changed']).toEqual(expect.arrayContaining(['bun.lock', 'bunfig.toml']))
 })
 
 test('self-test runs only for trusted default-branch pushes with action changes', () => {
@@ -467,22 +528,22 @@ test('check does not build the root workspace or preview Docs', () => {
   const steps = asSteps(getJob('check').steps)
   const runs = steps.map(step => String(step.run ?? ''))
 
-  expect(runs).not.toContain('pnpm build')
-  expect(runs.some(run => run.includes('pnpm run preview'))).toBe(false)
+  expect(runs).not.toContain('bun run build')
+  expect(runs.some(run => run.includes('bun run preview'))).toBe(false)
 })
 
 test('action build and release use the action-only build command', () => {
   const buildSteps = asSteps(getJob('build').steps)
   const releaseSteps = asSteps(getJob('release').steps)
 
-  expect(buildSteps.map(step => step.run)).toContain('pnpm run build-action')
-  expect(releaseSteps.map(step => step.run)).toContain('pnpm run build-action')
+  expect(buildSteps.map(step => step.run)).toContain('bun run build-action')
+  expect(releaseSteps.map(step => step.run)).toContain('bun run build-action')
 })
 
 test('build-docs runs the existing preview endpoint check after the Astro build', () => {
   const steps = asSteps(getJob('build-docs').steps)
   const astroBuildIndex = steps.findIndex(step => step.name === 'Build with Astro')
-  const previewIndex = steps.findIndex(step => String(step.run ?? '').includes('pnpm run preview'))
+  const previewIndex = steps.findIndex(step => String(step.run ?? '').includes('bun run preview'))
   const preview = steps[previewIndex]
 
   expect(astroBuildIndex).toBeGreaterThanOrEqual(0)

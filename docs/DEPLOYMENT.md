@@ -10,10 +10,11 @@ This document outlines GitHub Pages deployment for this documentation site.
 
 ## Local commands
 
+Requires Node 24 and the Bun version pinned by `packageManager` in the root `package.json`. Run from the repository root:
+
 ```bash
-cd docs
-pnpm install
-pnpm run build
+bun run bootstrap
+bun run --cwd docs build
 ```
 
 ## Notes
