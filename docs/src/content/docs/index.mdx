@@ -3,7 +3,7 @@ title: Renovate Action
 description: Documentation for the self-hosted Renovate GitHub Action.
 template: splash
 hero:
-  tagline: v10 runs Renovate v44 using Docker-backed execution.
+  tagline: v11 runs Renovate v45 using Docker-backed execution.
   actions:
     - text: View usage
       link: /renovate-action/guides/usage/
@@ -17,11 +17,11 @@ hero:
 
 import {Card, CardGrid} from '@astrojs/starlight/components'
 
-## v10 highlights
+## v11 highlights
 
 <CardGrid>
-  <Card title="Renovate v44" icon="approve-check">
-    v10 runs Renovate v44.x.
+  <Card title="Renovate v45" icon="approve-check">
+    v11 runs Renovate v45.x.
   </Card>
   <Card title="GitHub App Auth" icon="setting">
     Secure authentication using GitHub App credentials.
@@ -34,6 +34,9 @@ import {Card, CardGrid} from '@astrojs/starlight/components'
   </Card>
 </CardGrid>
 
-## Migration notes
+## Upgrading from v10
 
-- **Removed Inputs**: Action-level template, branding, and analytics/dashboard features are fully removed in v9. Remove these inputs from your workflow configurations.
+- **Action reference**: Change `bfra-me/renovate-action@v10` to `bfra-me/renovate-action@v11`.
+- **Renovate**: v11 runs Renovate 45 instead of 44. Review the [Renovate 45.0.0 release notes](https://github.com/renovatebot/renovate/releases/tag/45.0.0) for changes that affect your configuration.
+- **Unchanged**: The action's inputs and outputs are the same, and Renovate still runs in Docker.
+- **Cache**: With `cache: true`, v11 uses a new cache key for Renovate 45.

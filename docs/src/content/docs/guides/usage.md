@@ -1,11 +1,11 @@
 ---
 title: Usage
-description: Current v10 guidance for running Renovate with GitHub App authentication.
+description: Current v11 guidance for running Renovate with GitHub App authentication.
 ---
 
 ## Workflow shape
 
-Use the action from a scheduled or manually dispatched workflow. A push trigger can also run Renovate after changes land, and a pull-request trigger is useful with `dry-run` enabled.
+Use the action from a scheduled or manually dispatched workflow. A push trigger on your default branch can also run Renovate after changes land. Avoid pull-request triggers: the action needs the GitHub App private key, even with `dry-run` enabled.
 
 ```yaml
 name: Renovate
@@ -19,7 +19,7 @@ jobs:
   renovate:
     runs-on: ubuntu-latest
     steps:
-      - uses: bfra-me/renovate-action@v10
+      - uses: bfra-me/renovate-action@v11
         with:
           renovate-app-id: ${{ secrets.APPLICATION_ID }}
           renovate-app-private-key: ${{ secrets.APPLICATION_PRIVATE_KEY }}
@@ -31,19 +31,23 @@ The Renovate version is set by `RENOVATE_VERSION` in `action.yaml`. The action d
 
 ## Supported optional inputs
 
-| Input | Purpose | Default |
-| --- | --- | --- |
-| `autodiscover` | Discover repositories instead of running only on the current repository. | `false` |
-| `autodiscover-filter` | Filter repositories when autodiscovery is enabled. | `[]` |
-| `branch` | Run Renovate against a specific base branch. | unset |
-| `cache` | Enable the Renovate cache. | `false` |
-| `dry-run` | Log changes without creating, updating, or deleting branches and pull requests. | `false` |
-| `execution-mode` | Execution mode. Only `container` is supported. | `container` |
-| `global-config` | Add Renovate configuration as a JSON object. | `{}` |
-| `log-level` | Set the Renovate log level. | `info` |
-| `print-config` | Log the fully resolved Renovate configuration. | `false` |
+| Input                 | Purpose                                                                  | Default     |
+| --------------------- | ------------------------------------------------------------------------ | ----------- |
+| `autodiscover`        | Discover repositories instead of running only on the current repository. | `false`     |
+| `autodiscover-filter` | Filter repositories when autodiscovery is enabled.                       | `[]`        |
+| `branch`              | Run Renovate against a specific base branch.                             | unset       |
+| `cache`               | Enable the Renovate cache.                                               | `false`     |
+| `dry-run`             | Run Renovate in `extract` dry-run mode. See [Dry runs](#dry-runs).       | `false`     |
+| `execution-mode`      | Execution mode. Only `container` is supported.                           | `container` |
+| `global-config`       | Add Renovate configuration as a JSON object.                             | `{}`        |
+| `log-level`           | Set the Renovate log level.                                              | `info`      |
+| `print-config`        | Log the fully resolved Renovate configuration.                           | `false`     |
 
 For a full input description, see [`action.yaml`](https://github.com/bfra-me/renovate-action/blob/main/action.yaml).
+
+## Dry runs
+
+`dry-run: true` sets Renovate's dry-run mode to `extract`. Renovate extracts the dependencies from the repository and stops there. It does not look up updates, so the log does not show which branches or pull requests a normal run would create.
 
 ## GitHub App inputs
 
