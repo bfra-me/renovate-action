@@ -9,12 +9,12 @@ This section contains example workflows and configurations for using the @bfra.m
 
 ## Available Examples
 
-- [Basic Renovate](/examples/basic-renovate.yaml) - Simple Renovate setup
-- [Development Workflow](/examples/development-workflow.yaml) - Development-oriented configurations
-- [Global Config Advanced](/examples/global-config-advanced.yaml) - Advanced global configurations
-- [Global Config Basic](/examples/global-config-basic.yaml) - Basic global configurations
-- [Global Config Environment](/examples/global-config-environment.yaml) - Environment-specific configs
-- [Global Config Security](/examples/global-config-security.yaml) - Security-focused configurations
-- [Organization Setup](/examples/organization-setup.yaml) - Organization-wide configurations
+- [Basic Renovate](/renovate-action/examples/basic-renovate.yaml) - Simple Renovate setup
+- [Development Workflow](/renovate-action/examples/development-workflow.yaml) - Development-oriented configurations
+- [Global Config Advanced](/renovate-action/examples/global-config-advanced.yaml) - Advanced global configurations
+- [Global Config Basic](/renovate-action/examples/global-config-basic.yaml) - Basic global configurations
+- [Global Config Environment](/renovate-action/examples/global-config-environment.yaml) - Environment-specific configs
+- [Global Config Security](/renovate-action/examples/global-config-security.yaml) - Security-focused configurations
+- [Organization Setup](/renovate-action/examples/organization-setup.yaml) - Organization-wide configurations
 
 These examples demonstrate various configuration patterns and use cases for the Renovate action. Each YAML file contains a complete GitHub Actions workflow that can be adapted for your specific needs.
