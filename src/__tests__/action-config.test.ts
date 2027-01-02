@@ -13,8 +13,7 @@ const readmePath = path.join(__dirname, '..', '..', 'README.md')
 const readme = fs.readFileSync(readmePath, 'utf8')
 const packageJsonPath = path.join(__dirname, '..', '..', 'package.json')
 const packageJson = fs.readFileSync(packageJsonPath, 'utf8')
-const workflowPath = path.join(__dirname, '..', '..', '.github', 'workflows', 'main.yaml')
-const workflowYaml = fs.readFileSync(workflowPath, 'utf8')
+const workflowsDir = path.join(__dirname, '..', '..', '.github', 'workflows')
 const filtersPath = path.join(__dirname, '..', '..', '.github', 'filters.yaml')
 const filtersYaml = fs.readFileSync(filtersPath, 'utf8')
 
@@ -44,16 +43,15 @@ function asSteps(value: unknown): Array<Record<string, unknown>> {
   return value.map(asRecord)
 }
 
-function readWorkflow(): Record<string, unknown> {
-  return asRecord(load(workflowYaml))
+function readWorkflow(name = 'main'): Record<string, unknown> {
+  return asRecord(load(fs.readFileSync(path.join(workflowsDir, `${name}.yaml`), 'utf8')))
 }
 
 function readFilters(): Record<string, unknown> {
   return asRecord(load(filtersYaml))
 }
 
-function getJob(name: string): Record<string, unknown> {
-  const workflow = readWorkflow()
+function getJob(name: string, workflow = readWorkflow()): Record<string, unknown> {
   const jobs = asRecord(workflow.jobs)
   return asRecord(jobs[name])
 }
@@ -442,10 +440,45 @@ test('CI jobs install with Bun and keep the Node version from setup', () => {
 
     expect(uses, name).toContainEqual(expect.stringMatching(/^oven-sh\/setup-bun@[0-9a-f]{40}$/))
     expect(setupNode?.['with'], name).toMatchObject({'node-version': '${{ needs.setup.outputs.node-version }}'})
-    expect(setupNode?.['with'], name).not.toHaveProperty('cache', 'pnpm')
+    expect(setupNode?.['with'], name).not.toHaveProperty('cache')
     expect(runs, name).toContain('test -f bun.lock && bun install --frozen-lockfile')
     expect(runs, name).toContainEqual(expect.stringContaining(command))
   }
+})
+
+test.each(['fro-bot', 'copilot-setup-steps'])('%s agent job installs with Bun like CI', name => {
+  const steps = asSteps(getJob(name, readWorkflow(name)).steps)
+  const setupNode = steps.find(step => String(step.uses).startsWith('actions/setup-node@'))
+
+  expect(steps.map(step => String(step.uses ?? ''))).toContainEqual(
+    expect.stringMatching(/^oven-sh\/setup-bun@[0-9a-f]{40}$/),
+  )
+  expect(setupNode?.['with']).not.toHaveProperty('cache')
+  expect(steps.map(step => step.run)).toContain('test -f bun.lock && bun install --frozen-lockfile')
+})
+
+test('dependency review audits Bun dependencies on pull requests and weekly', () => {
+  const workflow = readWorkflow('dependency-review')
+  const triggers = asRecord(workflow.on)
+  const job = getJob('dependency-review', workflow)
+  const steps = asSteps(job.steps)
+  const review = steps.find(step => String(step.uses).startsWith('actions/dependency-review-action@'))
+  const auditIndex = steps.findIndex(step => step.name === 'Audit Bun dependencies')
+  const audit = asRecord(steps[auditIndex])
+  const setupBunIndex = steps.findIndex(step => String(step.uses).startsWith('oven-sh/setup-bun@'))
+
+  expect(triggers).toHaveProperty('pull_request')
+  expect(asSteps(triggers.schedule).map(entry => entry.cron)).toContainEqual(
+    expect.stringMatching(/^\d+ \d+ \* \* (?:[0-7]|sun|mon|tue|wed|thu|fri|sat)$/i),
+  )
+  expect(review?.['if']).toContain("github.event_name == 'pull_request'")
+  expect(job['if']).toBeUndefined()
+  expect(audit['if']).toBeUndefined()
+  expect(setupBunIndex).toBeGreaterThanOrEqual(0)
+  expect(setupBunIndex).toBeLessThan(auditIndex)
+  expect(audit.shell).toContain('pipefail')
+  expect(audit.run).toContain('bun audit --json --audit-level=high')
+  expect(audit.run).toContain('GITHUB_STEP_SUMMARY')
 })
 
 test('CI filters define the action self-test, source and Docs build inputs', () => {
