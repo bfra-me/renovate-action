@@ -1,6 +1,6 @@
 # Renovate Action documentation
 
-This directory contains the Astro/Starlight documentation site for the current v10 GitHub Action. The active user entrypoint is the [Usage guide](src/content/docs/guides/usage.md). Runtime behavior remains authoritative in [`action.yaml`](../action.yaml) and [`docker/entrypoint.sh`](../docker/entrypoint.sh); the docs explain how to use that behavior and should not replace those files as specifications.
+This directory contains the Astro/Starlight documentation site for the current v11 GitHub Action. The active user entrypoint is the [Usage guide](src/content/docs/guides/usage.md). Runtime behavior remains authoritative in [`action.yaml`](../action.yaml) and [`docker/entrypoint.sh`](../docker/entrypoint.sh); the docs explain how to use that behavior and should not replace those files as specifications.
 
 ## Workspace structure
 

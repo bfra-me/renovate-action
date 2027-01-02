@@ -535,6 +535,20 @@ test('self-test runs only for trusted default-branch pushes with action changes'
   expect(inputs['renovate-app-private-key']).toBe('${{ secrets.APPLICATION_PRIVATE_KEY }}')
 })
 
+test('cache delete and save never run when caching is disabled, including on push', () => {
+  const steps = asSteps(asRecord(asRecord(load(actionYaml)).runs).steps)
+  const expectedCondition = [
+    '(success() || failure())',
+    "steps.configure.outputs.enable-cache == 'true'",
+    "(steps.renovate-cache.outputs.cache-hit != 'true' || github.event_name == 'push')",
+  ].join(' && ')
+
+  for (const name of ['Finalize Renovate Cache', 'Save Renovate cache']) {
+    const step = steps.find(candidate => candidate.name === name)
+    expect(String(step?.['if']).replaceAll(/\s+/g, ' ').trim(), name).toBe(expectedCondition)
+  }
+})
+
 test('check does not build the root workspace or preview Docs', () => {
   const steps = asSteps(getJob('check').steps)
   const runs = steps.map(step => String(step.run ?? ''))
