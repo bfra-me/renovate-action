@@ -8,7 +8,9 @@
       datasourceTemplate: 'github-releases',
       description: 'Update references to Renovate releases in README.md.',
       managerFilePatterns: ['/^(?:README|readme)\\.md$/'],
-      matchStrings: ['https://github\\.com/renovatebot/(?<depName>renovate)/releases/tag/(?<currentValue>[0-9\\.]+)'],
+      matchStrings: [
+        'href="https://github\\.com/renovatebot/(?<depName>renovate)/releases/tag/(?<currentValue>[0-9\\.]+)" title="Renovate release"',
+      ],
       packageNameTemplate: 'renovatebot/{{{depName}}}',
     },
   ],
