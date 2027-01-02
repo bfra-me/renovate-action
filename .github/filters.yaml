@@ -1,7 +1,7 @@
 config: &config
   - .github/**
   - bunfig.toml
-  - '*.config.ts'
+  - '*.ts'
   - '**.json5?'
   - '**.md'
   - '**.yaml'
