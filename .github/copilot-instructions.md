@@ -88,10 +88,7 @@ When a task is started by one agent and continued by the other:
 2. Preserve acceptance criteria and constraints.
 3. Do not restart solved analysis; continue from existing findings.
 4. Keep commits scoped to the active root cause.
-5. Include a handoff note in issue/PR comments describing:
-   - what is done
-   - what remains
-   - exact verification status
+5. Hand off in the existing issue or PR: what is done, what remains, and exact verification status. On your own PR, update the description instead of adding a comment.
 
 ### Delegation paths
 
@@ -99,8 +96,11 @@ When a task is started by one agent and continued by the other:
 
 ```bash
 gh workflow run .github/workflows/fro-bot.yaml \
-  -f prompt='Investigate and propose fixes for flaky CI in main.yaml. Create one issue summary only; no code changes.'
+  -f mode=review \
+  -f prompt='Review failing CI runs in main.yaml and summarize causes and fixes. Do not change code or open issues.'
 ```
+
+Use `mode=review` for no-code tasks. The default, `autoheal`, delivers changes as a pull request.
 
 - Fro Bot can hand implementation tasks to Copilot by creating/updating a scoped issue and assigning `copilot`.
 
@@ -147,8 +147,8 @@ Request Fro Bot investigation from Copilot context:
 
 ```bash
 gh workflow run .github/workflows/fro-bot.yaml \
-  -f mode=autoheal \
-  -f prompt='Investigate stale failing PRs and update the current Daily Fro Bot Report. No direct code changes.'
+  -f mode=review \
+  -f prompt='Identify stale failing PRs and summarize the evidence. Do not change code or open issues.'
 ```
 
 ## Repo-specific quality bar
